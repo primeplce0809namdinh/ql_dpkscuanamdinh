@@ -1,0 +1,201 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Invoice;
+use App\Models\Room;
+use App\Models\RoomType;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PromoCodeBookingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_room_detail_page_shows_promo_input_and_suggestions_without_auto_applied_voucher(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn JW Marriott - Presidential Suite',
+            'category' => 'Siêu cao cấp',
+            'location' => 'Phú Quốc, Việt Nam',
+            'price_per_day' => 2000000,
+            'capacity' => 2,
+        ]);
+
+        Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '101',
+            'floor' => 'Tầng 1',
+            'status' => 'Available',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('rooms.show', $roomType->id));
+
+        $response->assertStatus(200);
+        $response->assertSee('id="promo_code_input"', false);
+        $response->assertSee('Đề xuất cho bạn', false);
+        $response->assertDontSee('type="hidden" name="applied_voucher"', false);
+    }
+
+    public function test_promo_code_validation_endpoint_evaluates_valid_and_ineligible_codes(): void
+    {
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn Mường Thanh - Phòng Tiêu Chuẩn',
+            'category' => 'Tiện nghi',
+            'location' => 'Nha Trang, Việt Nam',
+            'price_per_day' => 1000000,
+            'capacity' => 2,
+        ]);
+
+        $this->postJson(route('promo-codes.validate'), [
+            'code' => 'EARLYBIRD',
+            'room_type_id' => $roomType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+            'rent_type' => 'custom',
+        ])->assertOk()->assertJson([
+            'valid' => true,
+            'code' => 'EARLYBIRD',
+            'discount_amount' => 300000,
+            'nights' => 2,
+        ]);
+
+        $this->postJson(route('promo-codes.validate'), [
+            'code' => 'SUMMER20',
+            'room_type_id' => $roomType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-11',
+            'rent_type' => 'day',
+        ])->assertOk()->assertJson([
+            'valid' => false,
+            'code' => 'SUMMER20',
+            'discount_amount' => 0,
+        ]);
+
+        $this->postJson(route('promo-codes.validate'), [
+            'code' => 'SUMMER20',
+            'room_type_id' => $roomType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-13',
+            'rent_type' => 'custom',
+        ])->assertOk()->assertJson([
+            'valid' => true,
+            'code' => 'SUMMER20',
+            'discount_amount' => 600000,
+            'nights' => 3,
+        ]);
+    }
+
+    public function test_customer_can_book_with_self_applied_promo_code_and_invoice_records_discount(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn Colline Đà Lạt - Deluxe Premium Room',
+            'category' => 'Cao cấp',
+            'location' => 'Đà Lạt, Việt Nam',
+            'price_per_day' => 2000000,
+            'capacity' => 2,
+        ]);
+
+        $room = Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '201',
+            'floor' => 'Tầng 2',
+            'status' => 'Available',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
+            'name' => 'Nguyễn Văn A',
+            'phone' => '0901234567',
+            'email' => $user->email,
+            'start_date' => '2026-12-15',
+            'end_date' => '2026-12-16',
+            'check_in_time' => '14:00',
+            'check_out_time' => '12:00',
+            'room_id' => $room->id,
+            'rent_type' => 'day',
+            'applied_voucher' => 'EARLYBIRD',
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertRedirect(route('my.bookings'));
+
+        $invoice = Invoice::first();
+        $this->assertNotNull($invoice);
+        $this->assertEquals(2000000.0, (float) $invoice->room_charge);
+        $this->assertEquals(300000.0, (float) $invoice->discount);
+        $this->assertEquals(1700000.0, (float) $invoice->gross_total);
+    }
+
+    public function test_customer_can_book_without_promo_code_and_discount_is_zero(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn Mường Thanh - Phòng Tiêu Chuẩn',
+            'category' => 'Tiện nghi',
+            'location' => 'Nha Trang, Việt Nam',
+            'price_per_day' => 1000000,
+            'capacity' => 2,
+        ]);
+
+        $room = Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '102',
+            'floor' => 'Tầng 1',
+            'status' => 'Available',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
+            'name' => 'Trần Thị B',
+            'phone' => '0909888777',
+            'email' => $user->email,
+            'start_date' => '2026-12-18',
+            'end_date' => '2026-12-19',
+            'rent_type' => 'day',
+            'room_id' => $room->id,
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertRedirect(route('my.bookings'));
+
+        $invoice = Invoice::first();
+        $this->assertNotNull($invoice);
+        $this->assertEquals(0.0, (float) $invoice->discount);
+        $this->assertEquals(1000000.0, (float) $invoice->gross_total);
+    }
+
+    public function test_booking_fails_gracefully_with_invalid_promo_code(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn Sofitel - Opera Deluxe',
+            'category' => 'Cao cấp',
+            'location' => 'Hà Nội, Việt Nam',
+            'price_per_day' => 1500000,
+            'capacity' => 2,
+        ]);
+
+        Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '301',
+            'floor' => 'Tầng 3',
+            'status' => 'Available',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
+            'name' => 'Lê Văn C',
+            'phone' => '0912345678',
+            'email' => $user->email,
+            'start_date' => '2026-12-20',
+            'end_date' => '2026-12-21',
+            'rent_type' => 'day',
+            'applied_voucher' => 'INVALID99',
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('reservations', 0);
+    }
+}

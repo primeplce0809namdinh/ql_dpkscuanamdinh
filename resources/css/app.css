@@ -1,0 +1,504 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Reset & Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    color: #333;
+    background-color: #f9f9f9;
+    line-height: 1.5;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Typography */
+h1, h2, h3, .logo {
+    font-family: 'Playfair Display', serif;
+}
+
+/* HEADER */
+.header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    padding: 24px 0;
+}
+
+.header-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 2px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 32px;
+}
+
+.nav-links a {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    transition: opacity 0.3s;
+}
+
+.nav-links a:hover {
+    opacity: 0.8;
+}
+
+.btn-signin {
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.btn-signin:hover {
+    background-color: #fff;
+    color: #333;
+}
+
+/* HERO SECTION */
+.hero {
+    position: relative;
+    height: 90vh; /* 90% viewport height */
+    min-height: 600px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=85'); /* 5-star Luxury Grand Hotel */
+    background-size: cover;
+    background-position: center;
+    text-align: center;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.1) 100%);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    color: #fff;
+    padding-bottom: 50px;
+}
+
+.hero-title {
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.hero-subtitle {
+    font-size: 20px;
+    font-weight: 300;
+    max-width: 600px;
+    margin: 0 auto;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+/* FLOATING SEARCH BAR */
+.search-container-wrapper {
+    max-width: 1000px;
+    margin: 0 auto;
+    position: relative;
+    margin-top: -60px; /* Pull it up to overlap the hero */
+    z-index: 20;
+    padding: 0 24px;
+}
+
+.search-bar {
+    background-color: #fff;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+.search-field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 24px;
+}
+
+.search-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a365d;
+    margin-bottom: 4px;
+}
+
+.search-field input {
+    border: none;
+    outline: none;
+    font-size: 15px;
+    color: #666;
+    font-family: inherit;
+    width: 100%;
+    background: transparent;
+}
+
+.search-field input::placeholder {
+    color: #aaa;
+}
+
+.divider {
+    width: 1px;
+    height: 40px;
+    background-color: #e5e7eb;
+}
+
+.btn-search {
+    background-color: #1a365d;
+    color: #fff;
+    border: none;
+    border-radius: 40px;
+    padding: 16px 32px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.3s;
+    font-family: inherit;
+}
+
+.btn-search:hover {
+    background-color: #12284c;
+}
+
+/* ROOMS SECTION */
+.rooms-section {
+    max-width: 1400px;
+    margin: 80px auto;
+    padding: 0 32px;
+}
+
+.section-header {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+.section-title {
+    font-size: 42px;
+    color: #0f172a;
+    margin-bottom: 14px;
+}
+
+.section-desc {
+    color: #334155;
+    font-size: 17px;
+}
+
+.rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 48px 36px;
+}
+
+.room-card {
+    background-color: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: pointer;
+    display: block; /* Nếu chuyển thành thẻ <a> */
+    color: inherit;
+}
+
+.room-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+}
+
+.room-image {
+    position: relative;
+    height: 220px;
+}
+
+.room-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease, filter 0.5s ease;
+}
+
+/* Liquid Glass Hover Effect (Chuẩn iOS / ColorOS / OriginOS) */
+.room-card:hover .room-image img {
+    transform: scale(1.08); 
+}
+
+/* Removed Glassmorphism Overlay as it overlays text when images fail to load */
+
+.room-badges {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+}
+
+.badge {
+    background-color: #fff;
+    color: #1a365d;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.room-info {
+    padding: 24px;
+}
+
+.room-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.room-name {
+    font-size: 20px;
+    color: #1a365d;
+    font-weight: 600;
+}
+
+.room-rating {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.room-rating svg {
+    width: 16px;
+    height: 16px;
+}
+
+.room-location {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.room-amenities {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.room-amenities span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #555;
+}
+
+.room-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.room-price .price {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a365d;
+}
+
+.room-price .unit {
+    font-size: 14px;
+    color: #888;
+}
+
+.btn-book {
+    background-color: transparent;
+    color: #1a365d;
+    border: 1px solid #1a365d;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: inherit;
+}
+
+.btn-book:hover {
+    background-color: #1a365d;
+    color: #fff;
+}
+
+/* Luxury Status Badges & Sold-Out Styling */
+.badge-available {
+    background: #ecfdf5 !important;
+    color: #047857 !important;
+    border: 1px solid #a7f3d0 !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+.badge-sold-out {
+    background: #fef2f2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fecaca !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.status-dot.green {
+    background: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+.status-dot.red {
+    background: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+}
+
+.sold-out-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(1.5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.sold-out-badge-banner {
+    background: rgba(225, 29, 72, 0.95);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 6px 16px;
+    border-radius: 30px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 15px rgba(225, 29, 72, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.btn-book-sold-out {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    border-color: #cbd5e1 !important;
+}
+
+.btn-book-sold-out:hover {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+}
+
+/* Nav links Luxury gold underline */
+html {
+    scroll-behavior: smooth;
+}
+
+.nav-links a {
+    position: relative;
+    padding-bottom: 4px;
+    transition: opacity 0.3s;
+}
+
+.nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0%;
+    height: 2px;
+    background: #eab308;
+    transition: width 0.3s ease;
+}
+
+.nav-links a:hover::after {
+    width: 100%;
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .search-bar {
+        border-radius: 20px;
+    }
+    .search-field {
+        min-width: calc(50% - 12px);
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 38px;
+    }
+    .search-bar {
+        flex-direction: column;
+        border-radius: 16px;
+    }
+    .search-field {
+        width: 100%;
+        min-width: 100%;
+    }
+    .btn-search {
+        width: 100%;
+        justify-content: center;
+    }
+    .nav-links {
+        display: none;
+    }
+}
