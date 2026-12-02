@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,12 +16,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Tạo tài khoản Quản trị viên (Admin)
-        User::firstOrCreate(
+        // Tạo hoặc cập nhật tài khoản Quản trị viên (Admin)
+        User::updateOrCreate(
             ['email' => 'admin@gmail.com'],
             [
-                'name' => 'Quản trị viên',
-                'password' => bcrypt('admin123'),
+                'name' => 'Admin',
+                'password' => Hash::make('12345678'),
                 'role' => 'admin',
                 'email_verified_at' => now(),
             ]
