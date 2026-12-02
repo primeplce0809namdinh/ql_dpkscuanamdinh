@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -154,5 +155,71 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_customer_avatar_does_not_fallback_to_stray_file_and_updates_with_unique_url(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'customer',
+            'avatar' => null,
+        ]);
+
+        $strayPath = public_path("uploads/avatars/avatar_{$customer->id}.jpg");
+        if (! is_dir(dirname($strayPath))) {
+            mkdir(dirname($strayPath), 0755, true);
+        }
+        $hadStrayBefore = file_exists($strayPath);
+        if (! $hadStrayBefore) {
+            file_put_contents($strayPath, 'stray-admin-image');
+        }
+
+        try {
+            $this->assertNull($customer->avatar_url);
+
+            $firstUpload = UploadedFile::fake()->image('first-avatar.jpg', 120, 120);
+            $this->actingAs($customer)
+                ->patch('/profile', [
+                    'name' => $customer->name,
+                    'email' => $customer->email,
+                    'avatar' => $firstUpload,
+                ])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect('/profile');
+
+            $customer->refresh();
+            $firstAvatarPath = $customer->avatar;
+            $firstAvatarUrl = $customer->avatar_url;
+
+            $this->assertNotNull($firstAvatarPath);
+            $this->assertNotNull($firstAvatarUrl);
+            $this->assertFileExists(public_path($firstAvatarPath));
+
+            $secondUpload = UploadedFile::fake()->image('second-avatar.png', 140, 140);
+            $this->actingAs($customer)
+                ->patch('/profile', [
+                    'name' => $customer->name,
+                    'email' => $customer->email,
+                    'avatar' => $secondUpload,
+                ])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect('/profile');
+
+            $customer->refresh();
+            $secondAvatarPath = $customer->avatar;
+            $secondAvatarUrl = $customer->avatar_url;
+
+            $this->assertNotNull($secondAvatarPath);
+            $this->assertNotSame($firstAvatarPath, $secondAvatarPath);
+            $this->assertNotSame($firstAvatarUrl, $secondAvatarUrl);
+            $this->assertFileDoesNotExist(public_path($firstAvatarPath));
+            $this->assertFileExists(public_path($secondAvatarPath));
+        } finally {
+            if (! $hadStrayBefore && file_exists($strayPath)) {
+                @unlink($strayPath);
+            }
+            foreach (glob(public_path("uploads/avatars/avatar_{$customer->id}_*")) ?: [] as $uploaded) {
+                @unlink($uploaded);
+            }
+        }
     }
 }

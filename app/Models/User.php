@@ -79,8 +79,9 @@ class User extends Authenticatable
                 return;
             }
 
+            $allProfileColumns = array_merge(['avatar'], self::PROFILE_DETAIL_FIELDS);
             $missingColumns = array_filter(
-                self::PROFILE_DETAIL_FIELDS,
+                $allProfileColumns,
                 static fn (string $column): bool => ! Schema::hasColumn('users', $column)
             );
 
@@ -89,6 +90,9 @@ class User extends Authenticatable
             }
 
             Schema::table('users', function (Blueprint $table) use ($missingColumns) {
+                if (in_array('avatar', $missingColumns, true)) {
+                    $table->string('avatar')->nullable()->after('email');
+                }
                 if (in_array('phone', $missingColumns, true)) {
                     $table->string('phone', 20)->nullable()->after('email');
                 }
@@ -123,20 +127,25 @@ class User extends Authenticatable
     }
 
     /**
-     * Lấy đường dẫn ảnh đại diện của người dùng.
+     * Lấy đường dẫn ảnh đại diện của người dùng theo đúng cột avatar trong DB.
      */
     public function getAvatarUrlAttribute(): ?string
     {
-        if (! empty($this->attributes['avatar']) && file_exists(public_path($this->attributes['avatar']))) {
-            return asset($this->attributes['avatar']);
+        $raw = trim((string) ($this->attributes['avatar'] ?? ''));
+        if ($raw === '') {
+            return null;
         }
 
-        $extensions = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-        foreach ($extensions as $ext) {
-            $relPath = "uploads/avatars/avatar_{$this->id}.{$ext}";
-            if (file_exists(public_path($relPath))) {
-                return asset($relPath);
-            }
+        if (str_starts_with($raw, 'data:image/') || str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            return $raw;
+        }
+
+        $relativePath = ltrim($raw, '/');
+        $fullPath = public_path($relativePath);
+        if (is_file($fullPath)) {
+            $version = @filemtime($fullPath) ?: time();
+
+            return asset($relativePath) . '?v=' . $version;
         }
 
         return null;

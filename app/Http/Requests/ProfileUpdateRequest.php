@@ -35,7 +35,7 @@ class ProfileUpdateRequest extends FormRequest
             'bank_name' => ['nullable', 'string', 'max:120'],
             'bank_account_number' => ['nullable', 'string', 'max:50', 'regex:/^[0-9A-Za-z\s\-]{4,30}$/'],
             'bank_account_holder' => ['nullable', 'string', 'max:120'],
-            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:5120'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
     }
@@ -60,6 +60,9 @@ class ProfileUpdateRequest extends FormRequest
             'address.max' => 'Địa chỉ nhà không được vượt quá 500 ký tự.',
             'payment_method_type.in' => 'Loại thanh toán phải là tài khoản ngân hàng hoặc thẻ.',
             'bank_account_number.regex' => 'Số tài khoản / số thẻ không hợp lệ (4–30 ký tự).',
+            'avatar.image' => 'Tệp tải lên phải là hình ảnh hợp lệ.',
+            'avatar.mimes' => 'Ảnh đại diện chỉ hỗ trợ định dạng JPG, JPEG, PNG, WEBP hoặc GIF.',
+            'avatar.max' => 'Dung lượng ảnh đại diện không được vượt quá 5MB.',
         ];
     }
 }

@@ -7,6 +7,20 @@
         @csrf
         @method('patch')
 
+        @if ($errors->any())
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs space-y-1">
+                <div class="font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Không thể lưu thay đổi, vui lòng kiểm tra lại:</span>
+                </div>
+                <ul class="list-disc list-inside space-y-0.5 pl-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- KHỐI 1: ẢNH ĐẠI DIỆN -->
         <div class="p-4 sm:p-5 bg-slate-50/90 border border-slate-200/80 rounded-xl">
             <div class="flex items-center gap-2 font-bold text-gray-800 text-sm mb-3">
@@ -292,6 +306,10 @@
         document.getElementById('avatar_input')?.addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
+                const removeCheckbox = document.querySelector('input[name="remove_avatar"]');
+                if (removeCheckbox) {
+                    removeCheckbox.checked = false;
+                }
                 const reader = new FileReader();
                 reader.onload = function(evt) {
                     const img = document.getElementById('avatar_preview');

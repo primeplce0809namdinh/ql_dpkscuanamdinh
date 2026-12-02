@@ -7,8 +7,10 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -87,45 +89,62 @@ class ProfileController extends Controller
 
         // Xử lý xóa ảnh đại diện nếu người dùng bấm bỏ ảnh
         if ($request->boolean('remove_avatar')) {
-            foreach (['jpg', 'jpeg', 'png', 'webp', 'gif'] as $oldExt) {
-                $oldPath = public_path("uploads/avatars/avatar_{$user->id}.{$oldExt}");
-                if (file_exists($oldPath)) {
-                    @unlink($oldPath);
-                }
+            $this->deleteUserAvatarFiles($user);
+            if (Schema::hasColumn('users', 'avatar')) {
+                $user->avatar = null;
             }
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'avatar')) {
-                    $user->avatar = null;
-                }
-            } catch (\Throwable $e) {}
         }
 
-        // Xử lý tải ảnh đại diện mới
+        // Xử lý tải ảnh đại diện mới (tạo tên file duy nhất để tránh cache trình duyệt và trùng ID giữa các môi trường)
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-            $filename = "avatar_{$user->id}.{$ext}";
+            $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+            $filename = 'avatar_' . $user->id . '_' . time() . '_' . Str::lower(Str::random(6)) . '.' . $ext;
+            $uploadDir = public_path('uploads/avatars');
 
-            // Dọn dẹp ảnh cũ
-            foreach (['jpg', 'jpeg', 'png', 'webp', 'gif'] as $oldExt) {
-                $oldPath = public_path("uploads/avatars/avatar_{$user->id}.{$oldExt}");
-                if (file_exists($oldPath)) {
-                    @unlink($oldPath);
-                }
+            File::ensureDirectoryExists($uploadDir);
+            $this->deleteUserAvatarFiles($user);
+
+            $file->move($uploadDir, $filename);
+
+            if (Schema::hasColumn('users', 'avatar')) {
+                $user->avatar = "uploads/avatars/{$filename}";
             }
-
-            $file->move(public_path('uploads/avatars'), $filename);
-
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'avatar')) {
-                    $user->avatar = "uploads/avatars/{$filename}";
-                }
-            } catch (\Throwable $e) {}
         }
 
         $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    /**
+     * Remove old avatar files owned by the given user.
+     */
+    private function deleteUserAvatarFiles(User $user): void
+    {
+        $storedPath = ltrim((string) ($user->getOriginal('avatar') ?? $user->avatar ?? ''), '/');
+        if ($storedPath !== '' && str_starts_with($storedPath, 'uploads/avatars/')) {
+            $fullStoredPath = public_path($storedPath);
+            if (is_file($fullStoredPath)) {
+                @unlink($fullStoredPath);
+            }
+        }
+
+        $matches = glob(public_path("uploads/avatars/avatar_{$user->id}_*"));
+        if (is_array($matches)) {
+            foreach ($matches as $filePath) {
+                if (is_file($filePath)) {
+                    @unlink($filePath);
+                }
+            }
+        }
+
+        foreach (['jpg', 'jpeg', 'png', 'webp', 'gif'] as $oldExt) {
+            $legacyPath = public_path("uploads/avatars/avatar_{$user->id}.{$oldExt}");
+            if (is_file($legacyPath)) {
+                @unlink($legacyPath);
+            }
+        }
     }
 
     /**
