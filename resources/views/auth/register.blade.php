@@ -100,6 +100,12 @@
                     <p>Điền thông tin của bạn để trở thành hội viên.</p>
                 </div>
 
+                @if(session('google_error'))
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; margin-bottom: 18px; font-weight: 500;">
+                        {{ session('google_error') }}
+                    </div>
+                @endif
+
                 <form action="{{ route('register') }}" method="POST">
                     @csrf
                     <div class="form-group">
@@ -140,10 +146,10 @@
                     <span>Hoặc tiếp tục với</span>
                 </div>
 
-                <button class="btn-google" type="button">
+                <a href="{{ route('auth.google.redirect') }}" class="btn-google" style="text-decoration: none; box-sizing: border-box;">
                     <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google">
-                    Google
-                </button>
+                    <span>Đăng ký với Google</span>
+                </a>
                 
                 <div class="auth-footer">
                     Đã có tài khoản? <a href="{{ route('login') }}">Đăng nhập ngay</a>

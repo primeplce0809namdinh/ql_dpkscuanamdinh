@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
 #[Fillable([
     'name',
     'email',
+    'google_id',
     'password',
     'role',
     'avatar',
@@ -79,7 +80,7 @@ class User extends Authenticatable
                 return;
             }
 
-            $allProfileColumns = array_merge(['avatar'], self::PROFILE_DETAIL_FIELDS);
+            $allProfileColumns = array_merge(['avatar', 'google_id'], self::PROFILE_DETAIL_FIELDS);
             $missingColumns = array_filter(
                 $allProfileColumns,
                 static fn (string $column): bool => ! Schema::hasColumn('users', $column)
@@ -92,6 +93,9 @@ class User extends Authenticatable
             Schema::table('users', function (Blueprint $table) use ($missingColumns) {
                 if (in_array('avatar', $missingColumns, true)) {
                     $table->string('avatar')->nullable()->after('email');
+                }
+                if (in_array('google_id', $missingColumns, true)) {
+                    $table->string('google_id', 100)->nullable()->after('email');
                 }
                 if (in_array('phone', $missingColumns, true)) {
                     $table->string('phone', 20)->nullable()->after('email');
