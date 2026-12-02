@@ -21,8 +21,8 @@ class GoogleAuthController extends Controller
      */
     public function redirect(Request $request): RedirectResponse
     {
-        $clientId = trim((string) config('services.google.client_id'));
-        $clientSecret = trim((string) config('services.google.client_secret'));
+        $clientId = $this->cleanConfigValue(config('services.google.client_id'));
+        $clientSecret = $this->cleanConfigValue(config('services.google.client_secret'));
 
         if ($clientId === '' || $clientSecret === '') {
             return redirect()
@@ -73,8 +73,8 @@ class GoogleAuthController extends Controller
                 ->with('google_error', 'Không nhận được mã xác thực từ Google. Vui lòng thử lại.');
         }
 
-        $clientId = trim((string) config('services.google.client_id'));
-        $clientSecret = trim((string) config('services.google.client_secret'));
+        $clientId = $this->cleanConfigValue(config('services.google.client_id'));
+        $clientSecret = $this->cleanConfigValue(config('services.google.client_secret'));
         if ($clientId === '' || $clientSecret === '') {
             return redirect()
                 ->route('login')
@@ -213,8 +213,16 @@ class GoogleAuthController extends Controller
      */
     private function resolveRedirectUri(): string
     {
-        $configured = trim((string) config('services.google.redirect'));
+        $configured = $this->cleanConfigValue(config('services.google.redirect'));
 
         return $configured !== '' ? $configured : route('auth.google.callback');
+    }
+
+    /**
+     * Strip accidental surrounding quotes and whitespace from environment config values.
+     */
+    private function cleanConfigValue(mixed $value): string
+    {
+        return trim((string) $value, " \t\n\r\0\x0B\"'");
     }
 }

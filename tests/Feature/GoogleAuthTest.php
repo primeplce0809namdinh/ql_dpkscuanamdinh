@@ -43,6 +43,23 @@ class GoogleAuthTest extends TestCase
         $this->assertNotEmpty(session('google_oauth_state'));
     }
 
+    public function test_google_redirect_strips_accidental_quotes_from_config_values(): void
+    {
+        config([
+            'services.google.client_id' => '"quoted-client-id"',
+            'services.google.client_secret' => "'quoted-client-secret'",
+            'services.google.redirect' => '"https://example.com/auth/google/callback"',
+        ]);
+
+        $response = $this->get(route('auth.google.redirect'));
+
+        $response->assertRedirect();
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringContainsString('client_id=quoted-client-id', $location);
+        $this->assertStringNotContainsString('%22', $location);
+        $this->assertStringContainsString('redirect_uri=https%3A%2F%2Fexample.com%2Fauth%2Fgoogle%2Fcallback', $location);
+    }
+
     public function test_google_callback_rejects_invalid_state(): void
     {
         config([
