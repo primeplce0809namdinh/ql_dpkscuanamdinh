@@ -191,14 +191,17 @@ class ChatbotController extends Controller
         }
         $excludeIds = array_values(array_unique(array_filter(array_map('intval', $excludeIds))));
 
-        $searchResult = $knowledge->analyzeAndSearchRooms($data['message'], 15, $excludeIds, $explicitFilters);
+        $currentPageRoom = $this->resolveRoomFromReferer($request);
+        $preferredRoomId = !empty($currentPageRoom['id']) ? (int) $currentPageRoom['id'] : null;
+
+        $searchResult = $knowledge->analyzeAndSearchRooms($data['message'], 15, $excludeIds, $explicitFilters, $preferredRoomId);
         $searchMode = $searchResult['mode'] ?? 'general';
         $relevantRooms = $searchResult['rooms'] ?? [];
         $filterSummary = $searchResult['filter_summary'] ?? '';
-        $currentPageRoom = $this->resolveRoomFromReferer($request);
 
         $isBooking = !$explicitFilters && $gemini->hasBookingIntent($data['message']);
         $isContextual = !$explicitFilters && $gemini->isContextualBookingIntent($data['message']);
+        $isPriceInquiry = !$explicitFilters && $gemini->hasPriceInquiry($data['message']);
         $stayInfo = $this->parseStayDates($data['message']);
 
         // Nếu không tìm thấy phòng đúng tên/bộ lọc khách hàng yêu cầu -> KHÔNG đánh tráo sang phòng khác hoặc phòng cũ
@@ -261,6 +264,7 @@ class ChatbotController extends Controller
                     'relaxed_note' => $searchResult['relaxed_note'] ?? null,
                     'filter_summary' => $filterSummary,
                     'from_explicit_filter' => (bool) $explicitFilters,
+                    'is_price_inquiry' => $isPriceInquiry,
                     'filters' => $searchResult['filters'] ?? [],
                 ],
             ];
@@ -347,15 +351,16 @@ class ChatbotController extends Controller
             session()->forget('pending_booking');
         }
 
-        // Nếu đang xem trang chi tiết phòng và hỏi chung về "phòng này", đưa thông tin phòng hiện tại vào ngữ cảnh
-        $showCardsForCurrentTurn = $exactMatchedRoom !== null;
-        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && str_contains(mb_strtolower($data['message']), 'phòng này')) {
+        // Nếu đang xem trang chi tiết phòng và hỏi về "phòng này" hoặc hỏi giá trực tiếp trên trang phòng đó -> lấy đúng phòng đang mở
+        $isSystemWidePriceAsk = (bool) preg_match('/\b(hệ thống|tất cả|bên bạn|khách sạn bạn|rẻ nhất|đắt nhất|khoảng giá|từ bao nhiêu)\b/iu', $lowerMsg);
+        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && (str_contains($lowerMsg, 'phòng này') || ($isPriceInquiry && !$isSystemWidePriceAsk))) {
+            $exactMatchedRoom = $currentPageRoom;
             $relevantRooms = [$currentPageRoom];
             session(['last_matched_room' => $currentPageRoom]);
-            $showCardsForCurrentTurn = true;
         }
 
-        $cards = $showCardsForCurrentTurn ? $knowledge->formatCardsForUi($relevantRooms, 5) : [];
+        $showCardsForCurrentTurn = $exactMatchedRoom !== null;
+        $cards = $showCardsForCurrentTurn ? $knowledge->formatCardsForUi([$exactMatchedRoom], 1) : [];
 
         $context = [
             'user' => $userContext,
@@ -367,8 +372,9 @@ class ChatbotController extends Controller
             'ui_renders_cards' => !empty($cards),
             'search_info' => [
                 'mode' => $exactMatchedRoom ? 'exact_room' : $searchMode,
-                'total_matched' => $searchResult['total_matched'] ?? count($relevantRooms),
+                'total_matched' => $exactMatchedRoom ? 1 : ($searchResult['total_matched'] ?? count($relevantRooms)),
                 'relaxed_note' => $searchResult['relaxed_note'] ?? null,
+                'is_price_inquiry' => $isPriceInquiry,
                 'filters' => $searchResult['filters'] ?? [],
             ],
         ];

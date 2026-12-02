@@ -180,6 +180,7 @@ class GeminiService
         $requestedName = $searchInfo['requested_name'] ?? null;
 
         $searchStatusStr = "TRẠNG THÁI TRUY XUẤT TỪ TOÀN BỘ {$totalRooms} HẠNG PHÒNG TRONG CSDL:\n";
+        $isPriceInquiry = !empty($searchInfo['is_price_inquiry']);
         if ($searchMode === 'not_found') {
             $searchStatusStr .= "- KẾT QUẢ: KHÔNG TÌM THẤY phòng nào khớp chính xác với yêu cầu" . ($requestedName ? " ('{$requestedName}')" : '') . ".\n";
             if ($relaxedNote) {
@@ -188,6 +189,9 @@ class GeminiService
             $searchStatusStr .= "- YÊU CẦU BẮT BUỘC: Phải nói rõ ràng với khách hàng là hiện tại hệ thống CHƯA TÌM THẤY phòng đúng tên/tiêu chí đó. TUYỆT ĐỐI KHÔNG được nói dối là đã tìm thấy hoặc đánh tráo sang phòng khác! Nếu có danh sách gợi ý tham khảo bên dưới, chỉ được giới thiệu là 'gợi ý tham khảo thêm'.\n";
         } elseif ($searchMode === 'exact_room') {
             $searchStatusStr .= "- KẾT QUẢ: Tìm thấy CHÍNH XÁC hạng phòng khách đang tìm trong CSDL. Hãy trả lời đúng thông số của hạng phòng này.\n";
+            if ($isPriceInquiry) {
+                $searchStatusStr .= "- YÊU CẦU BẮT BUỘC (HỎI GIÁ): Khách hàng đang hỏi GIÁ TIỀN của đúng hạng phòng này. Phải trả lời TRỰC TIẾP và ĐẦY ĐỦ giá theo ngày, giá theo tuần, giá theo tháng và mức cọc 50% ngay trong câu trả lời đầu tiên, KHÔNG được gợi ý lan man sang các phòng khác!\n";
+            }
         } elseif ($searchMode === 'search_list') {
             $searchStatusStr .= "- KẾT QUẢ: Tìm thấy tổng cộng {$totalMatched} hạng phòng khớp tiêu chí trong toàn bộ CSDL (đang liệt kê các kết quả phù hợp nhất bên dưới).\n";
             if ($relaxedNote) {
@@ -427,6 +431,7 @@ PROMPT;
             $totalMatched = $searchInfo['total_matched'] ?? count($rooms);
             $shownCount = min(8, count($rooms));
             $filterIntro = $filterSummary ? " theo tiêu chí ({$filterSummary})" : '';
+            $isPriceInquiry = !empty($searchInfo['is_price_inquiry']);
             $reply = "Dạ, em đã tìm thấy {$totalMatched} hạng phòng phù hợp{$filterIntro}"
                 . ($totalMatched > $shownCount ? " (hiển thị {$shownCount} lựa chọn nổi bật nhất bên dưới)" : '') . ":";
 
@@ -435,6 +440,14 @@ PROMPT;
             }
 
             if ($uiRendersCards) {
+                if ($isPriceInquiry) {
+                    $reply .= "\n";
+                    foreach (array_slice($rooms, 0, 4) as $r) {
+                        $p = $r['price_formatted'] ?? (number_format((float) $r['price_per_day'], 0, ',', '.') . 'đ/đêm');
+                        $reply .= "\n• {$r['name']}: {$p} ({$r['location']})";
+                    }
+                    $reply .= "\n";
+                }
                 $reply .= "\n\nQuý khách bấm Chọn phòng trên thẻ bên dưới để xem chi tiết/đặt phòng, hoặc mở 🎛️ Bộ lọc để tinh chỉnh thêm nhé!";
 
                 return $reply;
@@ -461,8 +474,11 @@ PROMPT;
         }
 
         // 6. Nhận diện hạng phòng cụ thể khi được gọi độc lập hoặc ở chế độ exact_room
-        $matchedResult = $this->matchBestRoom($message, $rooms);
+        $matchedResult = ($searchMode === 'exact_room' && !empty($rooms[0]))
+            ? ['room' => $rooms[0], 'score' => 1000]
+            : $this->matchBestRoom($message, $rooms);
         $isBooking = $this->hasBookingIntent($message);
+        $isPriceInquiry = !empty($searchInfo['is_price_inquiry']) || $this->hasPriceInquiry($message);
 
         if (!$matchedResult && ($this->isContextualBookingIntent($message) || $isBooking)) {
             $contextRoom = $context['last_matched_room'] ?? $context['current_page_room'] ?? (function_exists('session') ? \session('last_matched_room') : null);
@@ -478,7 +494,11 @@ PROMPT;
         if ($matchedResult && ($matchedResult['score'] ?? 0) >= 60) {
             $r = $matchedResult['room'];
             $pricePerDay = (float) ($r['price_per_day'] ?? 0);
+            $pricePerWeek = (float) ($r['price_per_week'] ?? ($pricePerDay * 6));
+            $pricePerMonth = (float) ($r['price_per_month'] ?? ($pricePerDay * 22));
             $p = number_format($pricePerDay, 0, ',', '.') . 'đ/đêm';
+            $pWeek = number_format($pricePerWeek, 0, ',', '.') . 'đ/tuần';
+            $pMonth = number_format($pricePerMonth, 0, ',', '.') . 'đ/tháng';
             $depositEst = number_format(round($pricePerDay * 0.5), 0, ',', '.') . 'đ';
             $totalEst = number_format($pricePerDay, 0, ',', '.') . 'đ';
 
@@ -526,8 +546,22 @@ PROMPT;
                     . "👉 Hoặc quý khách bấm vào đây để tùy chỉnh ngày/giờ nhận trả phòng trực tuyến: {$r['url']}";
             }
 
+            if ($isPriceInquiry) {
+                $availLabel = isset($r['total_physical_rooms']) && $r['total_physical_rooms'] > 0
+                    ? "Còn {$r['available_rooms_count']}/{$r['total_physical_rooms']} phòng trống"
+                    : 'Đang sẵn sàng đón khách';
+
+                return "Dạ, em xin báo giá chi tiết của hạng phòng {$r['name']} ({$r['category']} • {$r['location']}) ạ:\n\n"
+                    . "• Giá thuê theo ngày: {$p}\n"
+                    . "• Giá thuê theo tuần: {$pWeek}\n"
+                    . "• Giá thuê theo tháng: {$pMonth}\n"
+                    . "• Đặt cọc giữ phòng (50%): {$depositEst} (phần còn lại thanh toán khi nhận phòng)\n"
+                    . "• Tình trạng & sức chứa: {$availLabel} • Tối đa {$r['capacity']} khách\n\n"
+                    . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
+            }
+
             if ($uiRendersCards) {
-                return "Dạ, em đã tìm thấy chính xác thông tin phòng theo yêu cầu của quý khách:\n\n"
+                return "Dạ, em đã tìm thấy chính xác hạng phòng {$r['name']} (giá {$p} • {$r['location']}) theo yêu cầu của quý khách:\n\n"
                     . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
             }
 
@@ -664,6 +698,19 @@ PROMPT;
         }
 
         return trim((string) preg_replace('/[^a-z0-9\s]/', ' ', $str));
+    }
+
+    /**
+     * Kiểm tra xem người dùng có đang hỏi về giá tiền / chi phí phòng hay không.
+     */
+    public function hasPriceInquiry(string $message): bool
+    {
+        $norm = $this->removeVietnameseAccents($message);
+
+        return (bool) preg_match(
+            '/\b(bao nhieu tien|nhieu tien|may tien|gia bao nhieu|gia the nao|gia nhu the nao|gia ca|gia phong|gia thue|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien phong|gia ngay|gia tuan|gia thang)\b/',
+            $norm
+        );
     }
 
     /**

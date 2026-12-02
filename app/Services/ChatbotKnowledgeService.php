@@ -391,7 +391,7 @@ class ChatbotKnowledgeService
      * @param  array<string, mixed>|null  $explicitFilters
      * @return array<string, mixed>
      */
-    public function analyzeAndSearchRooms(string $query, int $limit = 15, array $excludeIds = [], ?array $explicitFilters = null): array
+    public function analyzeAndSearchRooms(string $query, int $limit = 15, array $excludeIds = [], ?array $explicitFilters = null, ?int $preferredRoomId = null): array
     {
         $allRooms = $this->getAllRooms();
         $parsed = $this->parseSearchQuery($query, $allRooms);
@@ -538,11 +538,11 @@ class ChatbotKnowledgeService
                 ? $filtered
                 : $pool;
 
-            $scoredMatches = $this->scoreRoomsByNameAndContext($searchSpace, $parsed);
+            $scoredMatches = $this->scoreRoomsByNameAndContext($searchSpace, $parsed, $preferredRoomId);
 
             // Nếu tìm bằng text tự nhiên kèm địa điểm mà tên khách sạn không có chữ địa điểm đó, thử tìm trên toàn pool rồi lọc lại
             if (empty($scoredMatches) && !$hasExplicit && !$parsed['has_explicit_location_prep'] && count($searchSpace) < count($pool)) {
-                $scoredMatches = $this->scoreRoomsByNameAndContext($pool, $parsed);
+                $scoredMatches = $this->scoreRoomsByNameAndContext($pool, $parsed, $preferredRoomId);
             }
 
             if (empty($scoredMatches)) {
@@ -571,15 +571,16 @@ class ChatbotKnowledgeService
                 count($scoredMatches) === 1
                 || $topItem['name_score'] >= ($secondItem['name_score'] ?? 0) + 150
                 || ($topItem['exact_phrase'] && !($secondItem['exact_phrase'] ?? false))
+                || (!empty($topItem['is_full_match']) && empty($secondItem['is_full_match']))
             );
 
             return [
                 'mode' => $isClearSingleWinner ? 'exact_room' : 'search_list',
-                'rooms' => $matchedRooms,
+                'rooms' => $isClearSingleWinner ? [$matchedRooms[0]] : $matchedRooms,
                 'alternatives' => [],
                 'best_room' => $isClearSingleWinner ? $matchedRooms[0] : null,
                 'filters' => $parsed,
-                'total_matched' => count($scoredMatches),
+                'total_matched' => $isClearSingleWinner ? 1 : count($scoredMatches),
                 'relaxed_note' => null,
                 'filter_summary' => $this->buildFilterSummary($parsed),
             ];
@@ -693,6 +694,14 @@ class ChatbotKnowledgeService
         }
 
         $norm = $this->normalizeText((string) $strippedForSearch);
+
+        // Giữ lại cụm tên khách sạn/phòng nguyên vẹn (bao gồm "La", "Resort", "Hotel"...) trước khi tách stop words
+        $rawNamePhrase = trim((string) preg_replace(
+            '/\b(?:bao nhieu tien|nhieu tien|may tien|gia bao nhieu|co gia bao nhieu|gia ca the nao|gia the nao|gia nhu the nao|gia thue|gia phong|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien|la bao nhieu|la may|la gi|cho hoi|xin hoi|hoi ve|toi muon hoi|minh muon hoi|toi muon dat|minh muon dat|muon dat|dat phong|dat ho toi|dat giup toi|dat cho toi|dat ho|dat giup|book ho|tim kiem|tim giup|tu van|giup toi|ho toi|theo ngay|theo tuan|theo thang|gia ngay|gia tuan|gia thang|1 dem|mot dem|chi tiet|thong tin|con phong khong|con trong khong|co tot khong|co dep khong|o dau|phong nay|phong do)\b/',
+            ' ',
+            $norm
+        ));
+        $rawNamePhrase = trim((string) preg_replace('/\s+/', ' ', $rawNamePhrase));
 
         // 3. Nhận diện ý muốn xem phòng khác / danh sách nhiều phòng
         $wantsDifferent = (bool) preg_match('/\b(phong khac|khac di|cai khac|lua chon khac|goi y khac|khach san khac|xem them|doi phong)\b/', $norm);
@@ -844,6 +853,7 @@ class ChatbotKnowledgeService
             'min_capacity' => $minCapacity,
             'feature_groups' => $featureGroups,
             'name_tokens' => $nameTokens,
+            'raw_name_phrase' => $rawNamePhrase,
             'wants_different' => $wantsDifferent,
             'wants_plural_list' => $wantsPluralList,
             'is_room_browse' => $isRoomBrowse,
@@ -1142,9 +1152,10 @@ class ChatbotKnowledgeService
      * @param  array<string, mixed>  $parsed
      * @return array<int, array<string, mixed>>
      */
-    protected function scoreRoomsByNameAndContext(array $rooms, array $parsed): array
+    protected function scoreRoomsByNameAndContext(array $rooms, array $parsed, ?int $preferredRoomId = null): array
     {
         $tokens = $parsed['name_tokens'];
+        $rawNamePhrase = trim((string) ($parsed['raw_name_phrase'] ?? ''));
         $locWords = !empty($parsed['location']) ? explode(' ', $parsed['location']) : [];
         $coreTokens = !empty($locWords)
             ? array_values(array_filter($tokens, fn (string $t): bool => !in_array($t, $locWords, true)))
@@ -1160,9 +1171,23 @@ class ChatbotKnowledgeService
         foreach ($rooms as $room) {
             $normName = $room['_norm_name'] ?? $this->normalizeText((string) ($room['name'] ?? ''));
             $normLoc = $room['_norm_location'] ?? $this->normalizeText((string) ($room['location'] ?? ''));
+            $nameParts = explode(' - ', (string) ($room['name'] ?? ''), 2);
+            $normHotelPart = $this->normalizeText($nameParts[0]);
 
             $nameScore = 0.0;
             $exactHit = false;
+            $isFullMatch = false;
+
+            // Khớp chính xác tuyệt đối toàn bộ tên khách sạn + hạng phòng (giữ cả "La", "Resort", "Hotel")
+            if ($rawNamePhrase !== '' && $normName === $rawNamePhrase) {
+                $nameScore += 3000.0;
+                $exactHit = true;
+                $isFullMatch = true;
+            } elseif ($rawNamePhrase !== '' && strlen($rawNamePhrase) >= 5 && preg_match('/\b' . preg_quote($rawNamePhrase, '/') . '\b/', $normName)) {
+                $nameScore += 1800.0;
+                $exactHit = true;
+                $isFullMatch = true;
+            }
 
             if (!empty($exactPhrase) && preg_match('/\b' . preg_quote($exactPhrase, '/') . '\b/', $normName)) {
                 $nameScore += 700.0;
@@ -1178,6 +1203,9 @@ class ChatbotKnowledgeService
                 if (preg_match('/\b' . preg_quote($bigram, '/') . '\b/', $normName)) {
                     $nameScore += 220.0;
                 }
+                if ($normHotelPart !== '' && preg_match('/\b' . preg_quote($bigram, '/') . '\b/', $normHotelPart)) {
+                    $nameScore += 240.0;
+                }
             }
 
             $matchedCoreWords = 0;
@@ -1189,6 +1217,9 @@ class ChatbotKnowledgeService
 
                 if ($isWordInName) {
                     $nameScore += 120.0;
+                    if ($normHotelPart !== '' && preg_match('/\b' . preg_quote($t, '/') . '\b/', $normHotelPart)) {
+                        $nameScore += 160.0;
+                    }
                     $matchedAllWords++;
                     if (in_array($t, $coreTokens, true)) {
                         $matchedCoreWords++;
@@ -1214,11 +1245,15 @@ class ChatbotKnowledgeService
             }
 
             if ($matchedCoreWords === count($coreTokens)) {
-                $nameScore += 350.0;
+                $nameScore += 450.0;
+                $isFullMatch = true;
             }
 
             // Cộng điểm bổ sung nếu khớp luôn tiêu chí địa điểm/phân khúc/giá/sức chứa
             $totalScore = $nameScore;
+            if ($preferredRoomId !== null && (int) $room['id'] === $preferredRoomId) {
+                $totalScore += 220.0;
+            }
             if (!empty($parsed['location_terms'])) {
                 $locText = $normLoc . ' ' . $normName;
                 foreach ($parsed['location_terms'] as $term) {
@@ -1242,14 +1277,28 @@ class ChatbotKnowledgeService
                 'score' => $totalScore,
                 'name_score' => $nameScore,
                 'exact_phrase' => $exactHit,
+                'is_full_match' => $isFullMatch,
                 'room' => $room,
             ];
+        }
+
+        // Nếu có phòng khớp đầy đủ 100% tên thương hiệu + hạng phòng, loại bỏ các phòng chỉ khớp một phần tên đuôi (tránh lẫn giữa 700 phòng)
+        if (empty($parsed['wants_plural_list'])) {
+            $fullMatches = array_values(array_filter($results, fn (array $item): bool => !empty($item['is_full_match'])));
+            if (!empty($fullMatches)) {
+                $results = $fullMatches;
+            }
         }
 
         usort($results, function (array $a, array $b): int {
             $cmp = $b['score'] <=> $a['score'];
             if ($cmp !== 0) {
                 return $cmp;
+            }
+
+            $fullCmp = (int) ($b['is_full_match'] ?? false) <=> (int) ($a['is_full_match'] ?? false);
+            if ($fullCmp !== 0) {
+                return $fullCmp;
             }
 
             return ($b['room']['rating'] ?? 0) <=> ($a['room']['rating'] ?? 0);
