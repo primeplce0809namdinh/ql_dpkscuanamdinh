@@ -409,6 +409,200 @@
             color: #1e3a8a;
             border-color: #bfdbfe;
         }
+
+        /* NÚT CHUYỂN ĐỔI CHẾ ĐỘ SÁNG / TỐI (ĐỒNG BỘ TRANG CHỦ) */
+        .btn-theme-toggle {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            color: #f8fafc;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            outline: none;
+            user-select: none;
+        }
+        .btn-theme-toggle:hover {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: #93c5fd;
+            transform: translateY(-2px) scale(1.08);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 0 12px rgba(147, 197, 253, 0.4);
+        }
+        .btn-theme-toggle:active {
+            transform: translateY(0) scale(0.92);
+        }
+        .btn-theme-toggle.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border-color: #fde047;
+            color: #0f172a;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5), 0 0 14px rgba(251, 191, 36, 0.4);
+        }
+        .btn-theme-toggle.active:hover {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border-color: #ffffff;
+            transform: translateY(-2px) scale(1.08);
+        }
+        .theme-toggle-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .theme-spin-animate {
+            animation: themeSpin 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes themeSpin {
+            0% { transform: rotate(0deg) scale(0.4); opacity: 0.2; }
+            50% { transform: rotate(180deg) scale(1.3); }
+            100% { transform: rotate(360deg) scale(1); opacity: 1; }
+        }
+
+        /* CHẾ ĐỘ NỀN TỐI CHO TRANG CHI TIẾT PHÒNG */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.room-dark-active {
+            background-color: #0b1324 !important;
+            color: #e2e8f0 !important;
+        }
+        body.room-dark-active .detail-header {
+            background-color: #09172e;
+            border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+        }
+        body.room-dark-active .room-title {
+            color: #f8fafc !important;
+        }
+        body.room-dark-active .room-meta {
+            color: #cbd5e1 !important;
+        }
+        body.room-dark-active .badge {
+            background: rgba(37, 99, 235, 0.28);
+            color: #93c5fd;
+            border: 1px solid rgba(96, 165, 250, 0.35);
+        }
+        body.room-dark-active .about-room-card,
+        body.room-dark-active .booking-card,
+        body.room-dark-active .amenity-card,
+        body.room-dark-active .policy-card,
+        body.room-dark-active .content-card,
+        body.room-dark-active .review-form-card,
+        body.room-dark-active .review-card {
+            background: #111c33 !important;
+            border-color: rgba(71, 85, 105, 0.65) !important;
+            color: #e2e8f0 !important;
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45) !important;
+        }
+        body.room-dark-active .room-description h3,
+        body.room-dark-active .about-room-card h3,
+        body.room-dark-active .policy-card > div:first-child,
+        body.room-dark-active .section-heading,
+        body.room-dark-active .amenity-title {
+            color: #93c5fd !important;
+        }
+        body.room-dark-active .room-description p,
+        body.room-dark-active .about-room-card p,
+        body.room-dark-active .policy-item,
+        body.room-dark-active .amenity-desc,
+        body.room-dark-active .booking-card label {
+            color: #cbd5e1 !important;
+        }
+        body.room-dark-active .benefit-tag,
+        body.room-dark-active .trip-type-pill,
+        body.room-dark-active .helpful-btn {
+            background: #172542 !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        body.room-dark-active .trip-type-pill.active,
+        body.room-dark-active .trip-type-pill:hover,
+        body.room-dark-active .helpful-btn:hover {
+            background: #1e3a8a !important;
+            border-color: #60a5fa !important;
+            color: #ffffff !important;
+        }
+        body.room-dark-active .rent-pill {
+            background: #172542 !important;
+            border-color: #334155 !important;
+        }
+        body.room-dark-active .rent-pill:has(input:checked),
+        body.room-dark-active .rent-pill.active {
+            background: rgba(30, 58, 138, 0.55) !important;
+            border-color: #60a5fa !important;
+            box-shadow: 0 0 0 1px #60a5fa;
+        }
+        body.room-dark-active .pill-name {
+            color: #94a3b8 !important;
+        }
+        body.room-dark-active .rent-pill:has(input:checked) .pill-name,
+        body.room-dark-active .rent-pill:has(input:checked) .pill-val {
+            color: #fcd34d !important;
+        }
+        body.room-dark-active .pill-val {
+            color: #f8fafc !important;
+        }
+        body.room-dark-active .compact-input {
+            background: #172542 !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        body.room-dark-active .compact-input::placeholder {
+            color: #94a3b8 !important;
+        }
+        body.room-dark-active .btn-consult {
+            color: #cbd5e1 !important;
+            border-color: #475569 !important;
+        }
+        body.room-dark-active .btn-consult:hover {
+            background: #1e293b !important;
+            color: #ffffff !important;
+        }
+        body.room-dark-active .physical-room-tile[data-available="1"] {
+            background: rgba(6, 78, 59, 0.35) !important;
+            border-color: rgba(16, 185, 129, 0.5) !important;
+        }
+        body.room-dark-active .physical-room-tile span,
+        body.room-dark-active .physical-room-tile div {
+            color: #e2e8f0 !important;
+        }
+        body.room-dark-active .booking-card [style*="background: #f8fafc"],
+        body.room-dark-active .booking-card [style*="background: #eff6ff"],
+        body.room-dark-active #stay-time-summary,
+        body.room-dark-active #booking_price_summary {
+            background: #172542 !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        body.room-dark-active #booking_price_summary span,
+        body.room-dark-active #stay-time-summary span {
+            color: #cbd5e1 !important;
+        }
+        body.room-dark-active #summary_room_price,
+        body.room-dark-active #summary_service_price {
+            color: #f8fafc !important;
+        }
+        body.room-dark-active #summary_total_amount {
+            color: #f87171 !important;
+        }
+        body.room-dark-active .booking-card [style*="color: #1e3a8a"],
+        body.room-dark-active .review-card [style*="color: #1e3a8a"],
+        body.room-dark-active .review-form-card [style*="color: #1e3a8a"] {
+            color: #93c5fd !important;
+        }
+        body.room-dark-active .review-card [style*="color: #1e293b"],
+        body.room-dark-active .review-card p {
+            color: #f1f5f9 !important;
+        }
     </style>
 </head>
 <body>
@@ -456,6 +650,13 @@
                     <a href="{{ route('login') }}" style="color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 7px; font-size: 13px; white-space: nowrap;">Đăng nhập</a>
                     <a href="{{ route('register') }}" style="background: #eab308; color: #0f172a; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap;">Đăng ký</a>
                 @endauth
+
+                <!-- NÚT CHUYỂN ĐỔI CHẾ ĐỘ SÁNG / TỐI -->
+                <button type="button" id="btnToggleDarkCards" class="btn-theme-toggle" onclick="toggleRoomDetailTheme()"
+                        title="Chuyển chế độ Nền Tối / Sáng"
+                        aria-label="Chuyển chế độ Nền Tối / Sáng">
+                    <span id="themeToggleIcon" class="theme-toggle-icon">🌙</span>
+                </button>
             </div>
         </div>
     </header>
@@ -638,7 +839,7 @@
             <!-- CỘT BÊN TRÁI: THÔNG TIN CHI TIẾT & TIỆN NGHI PHÒNG (ĐẦY ĐỦ, KHÔNG CÒN Ô TRỐNG) -->
             <div class="room-description">
                 <!-- 1. Về căn phòng -->
-                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0,0,0,0.02);">
+                <div class="about-room-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                         <h3 style="margin: 0; font-size: 19px; color: #1e3a8a; font-family: 'Playfair Display', serif;">
                             <i class="fa-solid fa-hotel" style="margin-right: 6px; color: #2563eb;"></i>Về căn phòng này
@@ -2281,6 +2482,40 @@
             div.textContent = text;
             return div.innerHTML;
         }
+
+        function applyRoomDetailTheme(isDark, animate = false) {
+            document.body.classList.toggle('room-dark-active', isDark);
+            const btn = document.getElementById('btnToggleDarkCards');
+            const icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                if (animate) {
+                    icon.classList.remove('theme-spin-animate');
+                    void icon.offsetWidth;
+                    icon.classList.add('theme-spin-animate');
+                    setTimeout(() => {
+                        icon.textContent = isDark ? '☀️' : '🌙';
+                    }, 140);
+                } else {
+                    icon.textContent = isDark ? '☀️' : '🌙';
+                }
+            }
+            if (btn) {
+                btn.classList.toggle('active', isDark);
+                btn.setAttribute('title', isDark ? 'Chuyển về Nền Sáng' : 'Chuyển sang Nền Tối');
+            }
+        }
+
+        function toggleRoomDetailTheme() {
+            const nextDark = !document.body.classList.contains('room-dark-active');
+            localStorage.setItem('ql_dpks_cards_theme', nextDark ? 'dark' : 'light');
+            applyRoomDetailTheme(nextDark, true);
+            window.dispatchEvent(new CustomEvent('ks3m-theme-changed', { detail: { dark: nextDark } }));
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const savedTheme = localStorage.getItem('ql_dpks_cards_theme');
+            applyRoomDetailTheme(savedTheme === 'dark', false);
+        });
     </script>
 
     @include('components.vietqr-payment-modal')
