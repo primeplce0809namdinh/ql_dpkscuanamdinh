@@ -172,7 +172,7 @@
         </div>
 
         <!-- KHỐI 3: THẺ & TÀI KHOẢN NGÂN HÀNG -->
-        <div class="p-4 sm:p-5 bg-white border border-slate-200/80 rounded-xl space-y-4">
+        <div id="payment-card-section" class="p-4 sm:p-5 bg-white border border-slate-200/80 rounded-xl space-y-4 scroll-mt-6">
             <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 flex-wrap gap-2">
                 <div class="flex items-center gap-2 font-bold text-gray-900 text-sm">
                     <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 inline-flex items-center justify-center text-xs">

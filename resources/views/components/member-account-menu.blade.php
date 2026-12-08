@@ -1,0 +1,475 @@
+@props([
+    'variant' => 'dark',
+    'mode' => 'dropdown',
+])
+
+@php
+    $user = Auth::user();
+    $loyalty = $user ? $user->getLoyaltyStats() : [
+        'bookings' => 0,
+        'points' => 0,
+        'tier_key' => 'bronze',
+        'tier_name' => 'Đồng',
+        'priority_label' => 'Thành viên Đồng Priority',
+        'next_tier_name' => 'Bạc Priority',
+        'remaining_to_next' => 2,
+        'banner_gradient' => 'linear-gradient(135deg, #be8a5e 0%, #a47147 55%, #845430 100%)',
+        'medal_bg' => 'rgba(255, 247, 237, 0.24)',
+        'badge_accent' => '#fde68a',
+    ];
+    $menuId = 'mam-menu-' . \Illuminate\Support\Str::random(6);
+    $isSidebar = $mode === 'sidebar';
+@endphp
+
+@once
+<style>
+    .mam-wrapper {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        font-family: 'Montserrat', sans-serif;
+    }
+
+    .mam-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px 5px 6px;
+        border-radius: 9999px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        max-width: 100%;
+    }
+
+    .mam-trigger--dark {
+        background: rgba(15, 23, 42, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .mam-trigger--dark:hover,
+    .mam-trigger--dark[aria-expanded="true"] {
+        background: rgba(15, 23, 42, 0.72);
+        border-color: rgba(255, 255, 255, 0.52);
+    }
+
+    .mam-trigger--light {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #1e293b;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .mam-trigger--light:hover,
+    .mam-trigger--light[aria-expanded="true"] {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+
+    .mam-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        object-fit: cover;
+        border: 1.5px solid #eab308;
+        flex-shrink: 0;
+        background: #0284c7;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .mam-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+    }
+
+    .mam-divider {
+        opacity: 0.45;
+        font-weight: 400;
+    }
+
+    .mam-points-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 700;
+        font-size: 12.5px;
+    }
+
+    .mam-coin-icon {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+        color: #713f12;
+        font-size: 10px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        flex-shrink: 0;
+    }
+
+    .mam-chevron {
+        font-size: 11px;
+        opacity: 0.85;
+        transition: transform 0.2s ease;
+    }
+
+    .mam-trigger[aria-expanded="true"] .mam-chevron {
+        transform: rotate(180deg);
+    }
+
+    .mam-panel {
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+        color: #1e293b;
+        text-align: left;
+    }
+
+    .mam-panel--dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 300px;
+        max-width: calc(100vw - 24px);
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px) scale(0.98);
+        transform-origin: top right;
+        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+    }
+
+    .mam-panel--dropdown.is-open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+
+    .mam-panel--sidebar {
+        width: 100%;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.9);
+    }
+
+    .mam-tier-header {
+        display: block;
+        padding: 16px 18px 15px;
+        color: #ffffff;
+        text-decoration: none;
+        transition: filter 0.2s ease;
+    }
+
+    .mam-tier-header:hover {
+        filter: brightness(1.05);
+    }
+
+    .mam-tier-username {
+        font-size: 17px;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 6px;
+        line-height: 1.25;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .mam-tier-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.95);
+        font-weight: 500;
+    }
+
+    .mam-tier-medal {
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        flex-shrink: 0;
+    }
+
+    .mam-menu-list {
+        padding: 8px 0;
+        background: #ffffff;
+    }
+
+    .mam-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 18px;
+        color: #1e293b;
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        transition: background-color 0.15s ease, color 0.15s ease;
+        border: none;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+    .mam-menu-item:hover,
+    .mam-menu-item.is-active {
+        background: #f0f9ff;
+        color: #0369a1;
+    }
+
+    .mam-menu-icon {
+        width: 20px;
+        text-align: center;
+        font-size: 15px;
+        color: #0284c7;
+        flex-shrink: 0;
+    }
+
+    .mam-menu-item--danger .mam-menu-icon {
+        color: #0284c7;
+    }
+
+    .mam-menu-item--danger:hover {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .mam-menu-item--danger:hover .mam-menu-icon {
+        color: #b91c1c;
+    }
+
+    .mam-menu-label {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mam-badge-new {
+        background: #fef3c7;
+        color: #b45309;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        line-height: 1.2;
+        flex-shrink: 0;
+    }
+
+    .mam-badge-count {
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 9999px;
+        line-height: 1.2;
+        flex-shrink: 0;
+    }
+
+    .mam-separator {
+        height: 1px;
+        background: #f1f5f9;
+        margin: 5px 0;
+    }
+
+    @media (max-width: 640px) {
+        .mam-divider,
+        .mam-points-pill {
+            display: none;
+        }
+        .mam-name {
+            max-width: 90px;
+        }
+    }
+</style>
+
+<script>
+    if (!window.__mamInit) {
+        window.__mamInit = true;
+
+        window.toggleMemberAccountMenu = function (menuId, event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            const panel = document.getElementById(menuId);
+            const trigger = document.querySelector('[aria-controls="' + menuId + '"]');
+            if (!panel || !trigger) {
+                return;
+            }
+            const willOpen = !panel.classList.contains('is-open');
+
+            document.querySelectorAll('.mam-panel--dropdown.is-open').forEach(function (el) {
+                el.classList.remove('is-open');
+            });
+            document.querySelectorAll('.mam-trigger[aria-expanded="true"]').forEach(function (btn) {
+                btn.setAttribute('aria-expanded', 'false');
+            });
+
+            if (willOpen) {
+                panel.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+        };
+
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.mam-wrapper')) {
+                document.querySelectorAll('.mam-panel--dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+                document.querySelectorAll('.mam-trigger[aria-expanded="true"]').forEach(function (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.mam-panel--dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+                document.querySelectorAll('.mam-trigger[aria-expanded="true"]').forEach(function (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+    }
+</script>
+@endonce
+
+@if($user)
+    @if(! $isSidebar)
+    <div class="mam-wrapper">
+        <button
+            type="button"
+            class="mam-trigger {{ $variant === 'light' ? 'mam-trigger--light' : 'mam-trigger--dark' }}"
+            aria-expanded="false"
+            aria-controls="{{ $menuId }}"
+            onclick="toggleMemberAccountMenu('{{ $menuId }}', event)"
+        >
+            @if($user->avatar_url)
+                <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="mam-avatar">
+            @else
+                <span class="mam-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+            @endif
+            <span class="mam-name" title="{{ $user->name }}">{{ $user->name }}</span>
+            <span class="mam-divider">|</span>
+            <span class="mam-points-pill" title="Điểm thưởng thành viên">
+                <span class="mam-coin-icon">P</span>
+                <span>{{ number_format($loyalty['points']) }} Điểm</span>
+            </span>
+            <i class="fa-solid fa-chevron-down mam-chevron"></i>
+        </button>
+
+        <div id="{{ $menuId }}" class="mam-panel mam-panel--dropdown" role="menu">
+    @else
+        <div class="mam-panel mam-panel--sidebar">
+    @endif
+            <a href="{{ route('profile.edit') }}#member-tier" class="mam-tier-header" style="background: {{ $loyalty['banner_gradient'] }};">
+                <div class="mam-tier-username">
+                    <span>{{ $user->name }}</span>
+                </div>
+                <div class="mam-tier-badge-row">
+                    <span class="mam-tier-medal" style="background: {{ $loyalty['medal_bg'] }}; color: {{ $loyalty['badge_accent'] }};">
+                        <i class="fa-solid fa-medal"></i>
+                    </span>
+                    <span><strong>{{ $loyalty['priority_label'] }}</strong></span>
+                    <i class="fa-solid fa-chevron-right" style="font-size: 11px; opacity: 0.9;"></i>
+                </div>
+            </a>
+
+            <div class="mam-menu-list">
+                <a href="{{ route('profile.edit') }}#member-tier" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-solid fa-coins"></i></span>
+                    <span class="mam-menu-label">{{ number_format($loyalty['points']) }} Điểm thưởng</span>
+                </a>
+
+                <a href="{{ route('profile.edit') }}#profile-info" class="mam-menu-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}">
+                    <span class="mam-menu-icon"><i class="fa-regular fa-user"></i></span>
+                    <span class="mam-menu-label">Chỉnh sửa hồ sơ</span>
+                </a>
+
+                @if($user->isAdmin())
+                    <a href="{{ route('admin.dashboard') }}" class="mam-menu-item {{ request()->routeIs('admin.*') ? 'is-active' : '' }}">
+                        <span class="mam-menu-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                        <span class="mam-menu-label">Trang quản trị PMS</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('profile.edit') }}#payment-card-section" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-regular fa-credit-card"></i></span>
+                    <span class="mam-menu-label">Thẻ &amp; Ngân hàng của tôi</span>
+                </a>
+
+                <a href="{{ route('my.bookings') }}" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-solid fa-receipt"></i></span>
+                    <span class="mam-menu-label">Lịch sử giao dịch</span>
+                </a>
+
+                <a href="{{ route('my.bookings') }}" class="mam-menu-item {{ request()->routeIs('my.bookings*') ? 'is-active' : '' }}">
+                    <span class="mam-menu-icon"><i class="fa-regular fa-calendar-check"></i></span>
+                    <span class="mam-menu-label">Đặt chỗ của tôi</span>
+                    @if($loyalty['bookings'] > 0)
+                        <span class="mam-badge-count">{{ $loyalty['bookings'] }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('my.bookings') }}" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                    <span class="mam-menu-label">Hoàn tiền &amp; Hủy phòng</span>
+                    <span class="mam-badge-new">Mới!</span>
+                </a>
+
+                <a href="{{ route('profile.edit') }}#promo-wallet" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-regular fa-envelope"></i></span>
+                    <span class="mam-menu-label">Ưu đãi &amp; Mã giảm giá</span>
+                </a>
+
+                <a href="{{ route('profile.edit') }}#security-section" class="mam-menu-item">
+                    <span class="mam-menu-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                    <span class="mam-menu-label">Bảo mật &amp; Mật khẩu</span>
+                </a>
+
+                <div class="mam-separator"></div>
+
+                <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
+                    @csrf
+                    <button type="submit" class="mam-menu-item mam-menu-item--danger">
+                        <span class="mam-menu-icon"><i class="fa-solid fa-power-off"></i></span>
+                        <span class="mam-menu-label">Đăng xuất</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    @if(! $isSidebar)
+    </div>
+    @endif
+@endif

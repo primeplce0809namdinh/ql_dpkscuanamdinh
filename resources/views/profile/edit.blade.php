@@ -14,8 +14,12 @@
         </div>
     </x-slot>
 
+    @php
+        $loyalty = $loyalty ?? $user->getLoyaltyStats();
+    @endphp
+
     <!-- BANNER CHÀO MỪNG THÀNH VIÊN -->
-    <div class="bg-gradient-to-r from-[#003580] via-[#0f2942] to-[#1e3a8a] text-white py-8 px-4 sm:px-6 lg:px-8 border-b border-blue-950 shadow-md">
+    <div id="member-tier" class="bg-gradient-to-r from-[#003580] via-[#0f2942] to-[#1e3a8a] text-white py-8 px-4 sm:px-6 lg:px-8 border-b border-blue-950 shadow-md scroll-mt-6">
         <div class="max-w-7xl mx-auto">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <!-- THÔNG TIN THÀNH VIÊN -->
@@ -31,8 +35,11 @@
                         <div class="text-xs font-semibold tracking-wider text-amber-300 uppercase">Khách Sạn 3 Miền Member</div>
                         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Chào mừng, {{ $user->name }}!</h1>
                         <div class="flex items-center gap-2.5 mt-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 text-white border border-white/30 text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm" style="background: {{ $loyalty['banner_gradient'] }};">
+                                <i class="fa-solid fa-medal text-[11px]"></i> {{ $loyalty['priority_label'] }}
+                            </span>
                             <span class="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-200 border border-amber-300/40 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                                <i class="fa-solid fa-crown text-[11px]"></i> Hạng Genius Level 1
+                                <i class="fa-solid fa-coins text-[11px] text-amber-300"></i> {{ number_format($loyalty['points']) }} Điểm thưởng
                             </span>
                             <span class="inline-flex items-center gap-1.5 text-xs text-blue-100">
                                 <i class="fa-solid fa-envelope text-sky-300"></i>
@@ -64,9 +71,13 @@
                         <i class="fa-solid fa-gift"></i>
                     </div>
                     <div>
-                        <div class="font-bold text-white">Đã hoàn thành {{ $bookingCount ?? 0 }} chuyến đi</div>
+                        <div class="font-bold text-white">Đã tích lũy {{ number_format($loyalty['points']) }} Điểm ({{ $loyalty['bookings'] }} đơn)</div>
                         <div class="text-blue-200 text-xs mt-0.5">
-                            Còn {{ max(1, 5 - ($bookingCount ?? 0)) }} chuyến để mở khóa quyền lợi <strong class="text-amber-300">Genius Level 2</strong>
+                            @if($loyalty['next_tier_name'])
+                                Còn {{ $loyalty['remaining_to_next'] }} đơn để thăng hạng <strong class="text-amber-300">{{ $loyalty['next_tier_name'] }}</strong>
+                            @else
+                                Bạn đang ở <strong class="text-amber-300">Hạng ưu tiên cao nhất</strong>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -116,10 +127,19 @@
     <!-- NỘI DUNG CHÍNH -->
     <div class="py-10 bg-slate-50 min-h-screen">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                <!-- CỘT ĐIỀU HƯỚNG TÀI KHOẢN KIỂU THẺ THÀNH VIÊN -->
+                <aside class="lg:col-span-3 lg:sticky lg:top-6">
+                    <x-member-account-menu mode="sidebar" />
+                </aside>
+
+                <!-- KHU VỰC NỘI DUNG CHÍNH -->
+                <div class="lg:col-span-9">
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
 
                 <!-- CỘT TRÁI: FORM QUẢN LÝ TÀI KHOẢN -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="xl:col-span-7 space-y-6">
                     <div class="flex items-center justify-between border-b border-gray-200 pb-3">
                         <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
                             <span class="w-7 h-7 rounded-lg bg-slate-200/80 text-slate-700 inline-flex items-center justify-center text-xs">
@@ -131,7 +151,7 @@
                     </div>
 
                     <!-- THẺ 1: THÔNG TIN CÁ NHÂN, ĐỊNH DANH & NGÂN HÀNG -->
-                    <div class="bg-white shadow-sm border border-gray-200/80 rounded-2xl p-6 sm:p-7 hover:shadow-md transition">
+                    <div id="profile-info" class="bg-white shadow-sm border border-gray-200/80 rounded-2xl p-6 sm:p-7 hover:shadow-md transition scroll-mt-6">
                         <div class="flex items-center gap-3 pb-4 mb-5 border-b border-gray-100">
                             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-base shrink-0">
                                 <i class="fa-solid fa-user-pen"></i>
@@ -145,7 +165,7 @@
                     </div>
 
                     <!-- THẺ 2: BẢO MẬT & ĐỔI MẬT KHẨU -->
-                    <div class="bg-white shadow-sm border border-gray-200/80 rounded-2xl p-6 sm:p-7 hover:shadow-md transition">
+                    <div id="security-section" class="bg-white shadow-sm border border-gray-200/80 rounded-2xl p-6 sm:p-7 hover:shadow-md transition scroll-mt-6">
                         <div class="flex items-center gap-3 pb-4 mb-5 border-b border-gray-100">
                             <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-base shrink-0">
                                 <i class="fa-solid fa-lock"></i>
@@ -174,7 +194,7 @@
                 </div>
 
                 <!-- CỘT PHẢI: TỔNG QUAN ĐỊNH DANH, HOẠT ĐỘNG & ƯU ĐÃI -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="xl:col-span-5 space-y-6">
                     <div class="flex items-center justify-between border-b border-gray-200 pb-3">
                         <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
                             <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 inline-flex items-center justify-center text-xs">
@@ -289,7 +309,7 @@
                     </div>
 
                     <!-- THẺ VÍ MÃ GIẢM GIÁ ĐỀ XUẤT -->
-                    <div class="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm">
+                    <div id="promo-wallet" class="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm scroll-mt-6">
                         <div class="flex items-center justify-between mb-4">
                             <h4 class="font-bold text-gray-900 text-sm flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center text-xs">
@@ -368,6 +388,8 @@
                                 <span class="text-gray-800">support@khachsan3mien.com</span>
                             </div>
                         </div>
+                    </div>
+                </div>
                     </div>
                 </div>
 

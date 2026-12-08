@@ -622,30 +622,13 @@
                 @endguest
             </nav>
 
-            <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+            <div style="display: flex; gap: 10px; align-items: center; flex-shrink: 0;">
                 @auth
-                    <span style="color: #fff; font-size: 13px; white-space: nowrap;">Xin chào, {{ Auth::user()->name }}</span>
-                    @if(Auth::user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
-                            <i class="fa-solid fa-gauge-high" style="color: #93c5fd;"></i>
-                            <span>Trang quản trị</span>
-                        </a>
-                    @endif
-                    <a href="{{ route('profile.edit') }}" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
-                        <i class="fa-solid fa-user-gear" style="color: #c4b5fd;"></i>
-                        <span>Hồ sơ của tôi</span>
-                    </a>
-                    <a href="{{ route('my.bookings') }}" style="background: #eab308; color: #0f172a; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
-                        <i class="fa-solid fa-suitcase-rolling"></i>
+                    <a href="{{ route('my.bookings') }}" style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 9999px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                        <i class="fa-solid fa-suitcase-rolling" style="color: #fde047;"></i>
                         <span>Đặt chỗ của tôi</span>
                     </a>
-                    <form method="POST" action="{{ route('logout') }}" style="display: inline-flex; margin: 0;">
-                        @csrf
-                        <button type="submit" style="background: none; border: 1px solid rgba(255,255,255,0.45); color: #fff; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            <span>Đăng xuất</span>
-                        </button>
-                    </form>
+                    <x-member-account-menu variant="dark" />
                 @else
                     <a href="{{ route('login') }}" style="color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 7px; font-size: 13px; white-space: nowrap;">Đăng nhập</a>
                     <a href="{{ route('register') }}" style="background: #eab308; color: #0f172a; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap;">Đăng ký</a>

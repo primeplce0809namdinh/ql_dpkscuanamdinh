@@ -70,6 +70,8 @@ class User extends Authenticatable
     public const ROLE_CUSTOMER = 'customer';
     public const ROLE_USER = 'user';
 
+    private ?array $cachedLoyaltyStats = null;
+
     /**
      * Ensure extended user profile columns exist in the active database table.
      */
@@ -204,6 +206,104 @@ class User extends Authenticatable
         $completed = count(array_filter($checkpoints));
 
         return (int) round(($completed / count($checkpoints)) * 100);
+    }
+
+    /**
+     * Return loyalty tier metadata, points, and booking progress for this user.
+     *
+     * @return array{
+     *     bookings: int,
+     *     points: int,
+     *     tier_key: string,
+     *     tier_name: string,
+     *     priority_label: string,
+     *     next_tier_name: ?string,
+     *     remaining_to_next: int,
+     *     banner_gradient: string,
+     *     medal_bg: string,
+     *     badge_accent: string
+     * }
+     */
+    public function getLoyaltyStats(): array
+    {
+        if ($this->cachedLoyaltyStats !== null) {
+            return $this->cachedLoyaltyStats;
+        }
+
+        $bookings = 0;
+        try {
+            if (Schema::hasTable('reservations')) {
+                $hasReservationUserId = Schema::hasColumn('reservations', 'user_id');
+                $bookings = Reservation::query()
+                    ->where('status', '!=', 'Canceled')
+                    ->where(function ($query) use ($hasReservationUserId): void {
+                        if ($hasReservationUserId) {
+                            $query->where('user_id', $this->id);
+                        }
+                        $query->orWhereHas('guest', function ($guestQuery): void {
+                            $guestQuery->where('email', $this->email);
+                        });
+                    })
+                    ->count();
+            }
+        } catch (\Throwable $e) {
+            $bookings = 0;
+        }
+
+        $points = $bookings * 250;
+
+        if ($bookings >= 10) {
+            $tier = [
+                'tier_key' => 'platinum',
+                'tier_name' => 'Bạch Kim',
+                'priority_label' => 'Thành viên Bạch Kim Priority',
+                'next_tier_name' => null,
+                'remaining_to_next' => 0,
+                'banner_gradient' => 'linear-gradient(135deg, #334155 0%, #1e293b 55%, #0f172a 100%)',
+                'medal_bg' => 'rgba(226, 232, 240, 0.22)',
+                'badge_accent' => '#e2e8f0',
+            ];
+        } elseif ($bookings >= 5) {
+            $tier = [
+                'tier_key' => 'gold',
+                'tier_name' => 'Vàng',
+                'priority_label' => 'Thành viên Vàng Priority',
+                'next_tier_name' => 'Bạch Kim Priority',
+                'remaining_to_next' => 10 - $bookings,
+                'banner_gradient' => 'linear-gradient(135deg, #d97706 0%, #b45309 55%, #92400e 100%)',
+                'medal_bg' => 'rgba(254, 243, 199, 0.25)',
+                'badge_accent' => '#fef08a',
+            ];
+        } elseif ($bookings >= 2) {
+            $tier = [
+                'tier_key' => 'silver',
+                'tier_name' => 'Bạc',
+                'priority_label' => 'Thành viên Bạc Priority',
+                'next_tier_name' => 'Vàng Priority',
+                'remaining_to_next' => 5 - $bookings,
+                'banner_gradient' => 'linear-gradient(135deg, #94a3b8 0%, #64748b 55%, #475569 100%)',
+                'medal_bg' => 'rgba(241, 245, 249, 0.25)',
+                'badge_accent' => '#f8fafc',
+            ];
+        } else {
+            $tier = [
+                'tier_key' => 'bronze',
+                'tier_name' => 'Đồng',
+                'priority_label' => 'Thành viên Đồng Priority',
+                'next_tier_name' => 'Bạc Priority',
+                'remaining_to_next' => 2 - $bookings,
+                'banner_gradient' => 'linear-gradient(135deg, #be8a5e 0%, #a47147 55%, #845430 100%)',
+                'medal_bg' => 'rgba(255, 247, 237, 0.24)',
+                'badge_accent' => '#fde68a',
+            ];
+        }
+
+        $this->cachedLoyaltyStats = array_merge([
+            'bookings' => $bookings,
+            'points' => $points,
+        ], $tier);
+
+        return $this->cachedLoyaltyStats;
     }
 
     /**

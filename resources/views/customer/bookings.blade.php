@@ -23,27 +23,10 @@
             <a href="{{ route('home') }}" class="logo" style="display: flex; align-items: center; text-decoration: none;" title="Khách Sạn 3 Miền">
                 <img src="{{ asset('images/logo-ks3m-cropped.png') }}" alt="Khách Sạn 3 Miền" style="height: 52px; width: auto; object-fit: contain;">
             </a>
-            <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="flex items-center gap-3 flex-wrap">
                 <a href="{{ route('home') }}" class="text-white text-sm hover:underline whitespace-nowrap mr-1">&larr; Về trang chủ</a>
                 @auth
-                    <span class="text-slate-200 text-sm font-medium whitespace-nowrap">Xin chào, {{ Auth::user()->name }}</span>
-                    @if(Auth::user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <i class="fa-solid fa-gauge-high"></i>
-                            <span>Trang quản trị</span>
-                        </a>
-                    @endif
-                    <a href="{{ route('profile.edit') }}" class="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <i class="fa-solid fa-user-gear text-violet-200"></i>
-                        <span>Hồ sơ của tôi</span>
-                    </a>
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
-                        @csrf
-                        <button type="submit" class="border border-white/60 hover:bg-white hover:text-slate-900 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            <span>Đăng xuất</span>
-                        </button>
-                    </form>
+                    <x-member-account-menu variant="dark" />
                 @endauth
             </div>
         </div>

@@ -20,6 +20,11 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+        $response->assertSee('Thành viên Đồng Priority');
+        $response->assertSee('0 Điểm');
+        $response->assertSee('Thẻ & Ngân hàng của tôi');
+        $response->assertSee('Hoàn tiền & Hủy phòng');
+        $response->assertSee('Mới!');
     }
 
     public function test_profile_information_can_be_updated(): void

@@ -22,24 +22,12 @@ class ProfileController extends Controller
     {
         User::ensureProfileColumns();
         $user = $request->user();
-        $bookingCount = 0;
-        try {
-            $bookingCount = \App\Models\Reservation::query()
-                ->where(function ($q) use ($user) {
-                    if (Schema::hasColumn('reservations', 'user_id')) {
-                        $q->where('user_id', $user->id);
-                    }
-                    $q->orWhereHas('guest', function ($g) use ($user) {
-                        $g->where('email', $user->email);
-                    });
-                })->count();
-        } catch (\Throwable $e) {
-            $bookingCount = 0;
-        }
+        $loyalty = $user->getLoyaltyStats();
 
         return view('profile.edit', [
             'user' => $user,
-            'bookingCount' => $bookingCount,
+            'bookingCount' => $loyalty['bookings'],
+            'loyalty' => $loyalty,
         ]);
     }
 

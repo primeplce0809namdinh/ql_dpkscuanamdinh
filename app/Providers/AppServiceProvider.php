@@ -87,32 +87,6 @@ class AppServiceProvider extends ServiceProvider
                     $table->timestamps();
                 });
             }
-
-            // Áp dụng thông báo đặt phòng của đơn #15 vào cơ sở dữ liệu
-            if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
-                $notif15Exists = \Illuminate\Support\Facades\DB::table('notifications')->where('reservation_id', 15)->exists();
-                if (!$notif15Exists) {
-                    $res15 = \Illuminate\Support\Facades\DB::table('reservations')->where('id', 15)->first();
-                    $roomRel = \Illuminate\Support\Facades\DB::table('reservation_rooms')
-                        ->join('rooms', 'reservation_rooms.room_id', '=', 'rooms.id')
-                        ->where('reservation_rooms.reservation_id', 15)
-                        ->select('rooms.room_number')
-                        ->first();
-                    $roomNum = $roomRel?->room_number ?? '1901';
-
-                    \Illuminate\Support\Facades\DB::table('notifications')->insert([
-                        'user_id' => $res15?->user_id,
-                        'reservation_id' => 15,
-                        'type' => 'success',
-                        'title' => 'ĐẶT PHÒNG THÀNH CÔNG!',
-                        'message' => "🎉 Đặt phòng thành công! Mã đơn: #15. Khách sạn đã tự động giữ phòng số {$roomNum} cho bạn từ 17/11/2026 đến 25/11/2026.",
-                        'action_url' => '/my-bookings',
-                        'is_read' => false,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
         } catch (\Throwable $e) {
             // Không chặn ứng dụng nếu DB đang bảo trì hoặc chưa kết nối
         }

@@ -555,39 +555,17 @@
 
             <div class="auth-buttons">
                 @auth
-                    <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                        @if(Auth::user()->avatar_url)
-                            <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #eab308; box-shadow: 0 1px 4px rgba(0,0,0,0.2);">
-                        @else
-                            <div style="width: 32px; height: 32px; border-radius: 50%; background: #eab308; color: #0f172a; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,0.2);">
-                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                            </div>
-                        @endif
-                        <span style="color: #fff; font-weight: 500; font-size: 13.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); white-space: nowrap; max-width: 155px; overflow: hidden; text-overflow: ellipsis;" title="{{ Auth::user()->name }}">
-                            Xin chào, {{ Auth::user()->name }}
-                        </span>
-                    </div>
+                    <a href="{{ route('my.bookings') }}" class="header-action-btn glass" style="display: inline-flex;">
+                        <i class="fa-solid fa-suitcase-rolling" style="color: #fde047;"></i>
+                        <span>Đặt chỗ của tôi</span>
+                    </a>
                     @if(Auth::user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="header-action-btn glass">
                             <i class="fa-solid fa-gauge-high" style="color: #93c5fd;"></i>
-                            <span>Trang quản trị</span>
+                            <span>Quản trị</span>
                         </a>
                     @endif
-                    <a href="{{ route('profile.edit') }}" class="header-action-btn glass">
-                        <i class="fa-solid fa-user-gear" style="color: #c4b5fd;"></i>
-                        <span>Hồ sơ của tôi</span>
-                    </a>
-                    <a href="{{ route('my.bookings') }}" class="header-action-btn gold">
-                        <i class="fa-solid fa-suitcase-rolling"></i>
-                        <span>Đặt chỗ của tôi</span>
-                    </a>
-                    <form method="POST" action="{{ route('logout') }}" style="display: inline-flex; margin: 0;">
-                        @csrf
-                        <button type="submit" class="header-action-btn outline">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            <span>Đăng xuất</span>
-                        </button>
-                    </form>
+                    <x-member-account-menu variant="dark" />
                 @else
                     <a href="{{ route('login') }}" class="header-action-btn outline">Đăng nhập</a>
                     <a href="{{ route('register') }}" class="header-action-btn gold">Đăng ký</a>
