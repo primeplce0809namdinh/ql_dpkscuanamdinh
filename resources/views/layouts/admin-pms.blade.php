@@ -322,10 +322,6 @@
                             <i data-lucide="calendar-check-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
                             <span class="sidebar-text truncate">Danh sách đặt phòng</span>
                         </a>
-                        <a href="{{ route('home') }}#rooms-section" target="_blank" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-slate-300 hover:bg-white/10 hover:text-white transition" title="Tạo đặt phòng mới trên trang chủ">
-                            <i data-lucide="calendar-plus" class="w-4 h-4 text-amber-300 shrink-0"></i>
-                            <span class="sidebar-text truncate">Tạo đặt phòng mới</span>
-                        </a>
                         <a href="{{ route('admin.checkin-out.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-xl font-medium transition {{ request()->routeIs('admin.checkin-out.*') ? 'bg-blue-600/80 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}" title="Check-in / Check-out hôm nay">
                             <i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-300 shrink-0"></i>
                             <span class="sidebar-text truncate">Check-in &amp; Check-out</span>
