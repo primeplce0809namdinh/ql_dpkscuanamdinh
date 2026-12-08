@@ -245,5 +245,10 @@ class CustomerTransactionsRefundsTest extends TestCase
         $response->assertSee('EARLYBIRD');
         $response->assertSee('SWEETLOVE');
         $response->assertSee('3 Mã');
+        $response->assertSee('Đối tác thanh toán (Payment Partners)');
+        $response->assertSee('Hợp tác cùng Khách Sạn 3 Miền');
+        $response->assertSee('ĐÃ ĐĂNG KÝ');
+        $response->assertSee('TPBank');
+        $response->assertSee('Vietcombank');
     }
 }
