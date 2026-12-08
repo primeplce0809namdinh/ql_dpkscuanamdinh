@@ -83,7 +83,7 @@
                                     $paid = $inv ? (float) $inv->payments->sum('amount') : 0;
                                     $amt = $paid > 0 ? $paid : (float) ($res->deposit ?? 0);
                                 @endphp
-                                <option value="{{ $res->id }}" {{ old('reservation_id') == $res->id ? 'selected' : '' }}>
+                                <option value="{{ $res->id }}" {{ old('reservation_id', request('reservation_id')) == $res->id ? 'selected' : '' }}>
                                     Đơn #{{ $res->id }} - {{ $roomTypeName }} ({{ $res->status }} | Đã thu/cọc: {{ number_format($amt, 0, ',', '.') }}đ)
                                 </option>
                             @endforeach

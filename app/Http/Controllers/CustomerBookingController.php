@@ -26,11 +26,16 @@ class CustomerBookingController extends Controller
         $user = auth()->user();
         $hasReservationUserId = Schema::hasColumn('reservations', 'user_id');
 
+        $eagerLoads = ['guest', 'reservationRooms.room.roomType', 'invoices.payments'];
+        if (Schema::hasTable('refund_requests')) {
+            $eagerLoads[] = 'refundRequests';
+        }
+
         $reservations = Reservation::query()
             ->where(function (Builder $query) use ($user, $hasReservationUserId): void {
                 $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
             })
-            ->with(['guest', 'reservationRooms.room.roomType', 'invoices.payments'])
+            ->with($eagerLoads)
             ->latest()
             ->paginate(10);
 

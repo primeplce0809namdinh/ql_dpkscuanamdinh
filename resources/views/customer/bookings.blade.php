@@ -174,7 +174,7 @@
                                     @endif
                                 </div>
 
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center justify-end gap-2 flex-wrap">
                                     <!-- Nhãn trạng thái -->
                                     @if($res->status === 'Pending')
                                         <span class="px-3 py-1 bg-amber-100 text-amber-800 font-semibold text-xs rounded-full">
@@ -199,18 +199,20 @@
                                     @endif
 
                                     <!-- Nút xem mã QR VietQR -->
-                                    <button type="button" onclick="openPaymentModal({
-                                        reservation_id: '{{ $res->id }}',
-                                        room_number: '{{ $room?->room_number ?? '101' }}',
-                                        room_name: '{{ addslashes($roomType?->name ?? 'Phòng khách sạn') }}',
-                                        pay_amount: {{ $res->deposit > 0 ? $res->deposit : ($invoice?->gross_total ?? ($firstRoomRel?->price ?? 0)) }},
-                                        transfer_content: 'DPKS {{ $res->id }}'
-                                    })" class="text-xs text-blue-700 hover:text-blue-900 border border-blue-300 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-full font-semibold transition inline-flex items-center gap-1 shadow-sm">
-                                        <span>📱</span>
-                                        <span>Mã QR VietQR</span>
-                                    </button>
+                                    @if(in_array($res->status, ['Pending', 'Confirmed'], true))
+                                        <button type="button" onclick="openPaymentModal({
+                                            reservation_id: '{{ $res->id }}',
+                                            room_number: '{{ $room?->room_number ?? '101' }}',
+                                            room_name: '{{ addslashes($roomType?->name ?? 'Phòng khách sạn') }}',
+                                            pay_amount: {{ $res->deposit > 0 ? $res->deposit : ($invoice?->gross_total ?? ($firstRoomRel?->price ?? 0)) }},
+                                            transfer_content: 'DPKS {{ $res->id }}'
+                                        })" class="text-xs text-blue-700 hover:text-blue-900 border border-blue-300 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-full font-semibold transition inline-flex items-center gap-1 shadow-sm">
+                                            <span>📱</span>
+                                            <span>Mã QR VietQR</span>
+                                        </button>
+                                    @endif
 
-                                    <!-- Nút hủy đặt phòng -->
+                                    <!-- Nút hủy đặt phòng nhanh (cho đơn Pending) -->
                                     @if($res->status === 'Pending')
                                         <form method="POST" action="{{ route('my.bookings.cancel', $res->id) }}" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn đặt phòng này không?');">
                                             @csrf
@@ -218,6 +220,22 @@
                                                 Hủy đặt
                                             </button>
                                         </form>
+                                    @endif
+
+                                    <!-- Nút gửi / theo dõi yêu cầu hoàn tiền -->
+                                    @php
+                                        $latestRefund = $res->relationLoaded('refundRequests') ? $res->refundRequests->sortByDesc('id')->first() : null;
+                                    @endphp
+                                    @if($latestRefund)
+                                        <a href="{{ route('my.refunds') }}" class="text-xs px-3 py-1 rounded-full font-semibold transition inline-flex items-center gap-1 {{ $latestRefund->status_badge['badge_class'] }}">
+                                            <i class="fa-solid fa-money-bill-transfer text-[11px]"></i>
+                                            <span>{{ $latestRefund->status_badge['label'] }}</span>
+                                        </a>
+                                    @elseif(in_array($res->status, ['Pending', 'Confirmed', 'Canceled'], true))
+                                        <a href="{{ route('my.refunds', ['reservation_id' => $res->id]) }}" class="text-xs text-amber-800 hover:text-amber-950 border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-full font-semibold transition inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                                            <span>{{ $res->status === 'Canceled' ? 'Yêu cầu hoàn tiền' : 'Hủy & Hoàn tiền' }}</span>
+                                        </a>
                                     @endif
                                 </div>
                             </div>
