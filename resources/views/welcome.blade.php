@@ -1301,6 +1301,117 @@
         }
 
         /* -------------------------------------------------------------
+           NÚT XEM THÊM PHÒNG: BO TRÒN + HIỆU ỨNG LIQUID GLASS (LIGHT/DARK SYNC)
+        ------------------------------------------------------------- */
+        .rooms-load-more-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 34px;
+        }
+
+        .btn-liquid-more-rooms {
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 34px;
+            border-radius: 9999px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            cursor: pointer;
+            color: #0f172a;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(224, 242, 254, 0.56) 52%, rgba(255, 255, 255, 0.72) 100%);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow:
+                0 12px 32px rgba(15, 23, 42, 0.14),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+                inset 0 -3px 8px rgba(30, 58, 138, 0.1);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        .btn-liquid-more-rooms::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -75%;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+            transform: skewX(-20deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+        }
+
+        .btn-liquid-more-rooms:hover {
+            transform: translateY(-2px) scale(1.015);
+            border-color: rgba(59, 130, 246, 0.55);
+            box-shadow:
+                0 18px 40px rgba(30, 58, 138, 0.2),
+                inset 0 1.5px 1px rgba(255, 255, 255, 1),
+                inset 0 -3px 10px rgba(37, 99, 235, 0.15);
+        }
+
+        .btn-liquid-more-rooms:hover::before {
+            left: 130%;
+        }
+
+        .btn-liquid-more-rooms:active {
+            transform: translateY(0) scale(0.985);
+        }
+
+        .btn-liquid-more-rooms .more-rooms-count-pill {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: none;
+            letter-spacing: 0;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            background: rgba(30, 58, 138, 0.1);
+            color: #1e3a8a;
+            border: 1px solid rgba(30, 58, 138, 0.16);
+            transition: all 0.25s ease;
+        }
+
+        .dark-cards-active .btn-liquid-more-rooms {
+            color: #f8fafc !important;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.85) 55%, rgba(30, 58, 138, 0.65) 100%) !important;
+            backdrop-filter: blur(22px) saturate(190%) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+            border: 1.5px solid rgba(148, 163, 184, 0.35) !important;
+            box-shadow:
+                0 14px 36px rgba(0, 0, 0, 0.5),
+                0 0 24px rgba(59, 130, 246, 0.18),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+                inset 0 -3px 10px rgba(15, 23, 42, 0.55) !important;
+        }
+
+        .dark-cards-active .btn-liquid-more-rooms::before {
+            background: linear-gradient(105deg, transparent 0%, rgba(147, 197, 253, 0.32) 50%, transparent 100%);
+        }
+
+        .dark-cards-active .btn-liquid-more-rooms:hover {
+            border-color: rgba(96, 165, 250, 0.75) !important;
+            box-shadow:
+                0 20px 44px rgba(0, 0, 0, 0.65),
+                0 0 28px rgba(59, 130, 246, 0.38),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.38) !important;
+        }
+
+        .dark-cards-active .btn-liquid-more-rooms .more-rooms-count-pill {
+            background: rgba(59, 130, 246, 0.24) !important;
+            color: #bae6fd !important;
+            border-color: rgba(147, 197, 253, 0.35) !important;
+        }
+
+        /* -------------------------------------------------------------
            NÚT CHUYỂN ĐỔI CHẾ ĐỘ SÁNG / TỐI (THEME TOGGLE BUTTON - ICON ONLY)
         ------------------------------------------------------------- */
         .btn-theme-toggle {
@@ -1918,6 +2029,7 @@
             @endphp
             <div class="agoda-hotel-card" 
                  data-voucher="{{ $room->voucher['code'] ?? 'SUMMER20' }}"
+                 @if($loop->index >= 12) style="display: none;" @endif
                  onclick="window.location.href='/rooms/{{ $room->id }}{{ request('check_in') ? '?check_in=' . request('check_in') . '&check_out=' . request('check_out') : '' }}'">
                 <!-- HÌNH ẢNH & BADGES PHỦ (CHUẨN AGODA) -->
                 <div class="agoda-card-img-wrap">
@@ -2061,6 +2173,14 @@
             </div>
             @endforelse
         </div>
+
+        <div id="rooms-load-more-wrap" class="rooms-load-more-wrap" style="{{ $roomTypes->count() > 12 ? '' : 'display: none;' }}">
+            <button type="button" id="btnShowMoreRooms" class="btn-liquid-more-rooms" onclick="showMoreRooms()">
+                <span>XEM THÊM PHÒNG</span>
+                <span id="moreRoomsRemainingBadge" class="more-rooms-count-pill">Còn {{ max(0, $roomTypes->count() - 12) }} phòng</span>
+                <i class="fa-solid fa-circle-arrow-right" style="font-size: 16px;"></i>
+            </button>
+        </div>
     </section>
 
     <script>
@@ -2150,29 +2270,67 @@
             }
         });
 
-        // BỘ LỌC VOUCHER THÔNG MINH (12 PHÒNG / 3 VOUCHER = 4 PHÒNG MỖI VOUCHER)
+        let activeVoucherFilter = 'ALL';
+        let visibleRoomsLimit = 12;
+
+        function applyRoomsVisibility(animateNewOnly = false) {
+            const cards = document.querySelectorAll('.agoda-hotel-card');
+            let matchingTotal = 0;
+            let shownCount = 0;
+
+            cards.forEach(card => {
+                const cardVoucher = (card.getAttribute('data-voucher') || '').toUpperCase();
+                const isMatch = activeVoucherFilter === 'ALL' || cardVoucher === activeVoucherFilter;
+
+                if (!isMatch) {
+                    card.style.display = 'none';
+                    return;
+                }
+
+                matchingTotal++;
+                if (matchingTotal <= visibleRoomsLimit) {
+                    const wasHidden = card.style.display === 'none';
+                    card.style.display = 'flex';
+                    if (!animateNewOnly || wasHidden) {
+                        card.style.animation = 'fadeInCard 0.35s ease forwards';
+                    }
+                    shownCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const wrap = document.getElementById('rooms-load-more-wrap');
+            const badge = document.getElementById('moreRoomsRemainingBadge');
+            const remaining = Math.max(0, matchingTotal - shownCount);
+            if (wrap) {
+                wrap.style.display = remaining > 0 ? 'flex' : 'none';
+            }
+            if (badge) {
+                badge.textContent = 'Còn ' + remaining + ' phòng';
+            }
+
+            return matchingTotal;
+        }
+
+        function showMoreRooms() {
+            visibleRoomsLimit += 12;
+            applyRoomsVisibility(true);
+        }
+
+        // BỘ LỌC VOUCHER THÔNG MINH
         function filterVoucher(voucherCode, shouldScroll = true) {
             voucherCode = (voucherCode || 'ALL').toUpperCase();
+            activeVoucherFilter = voucherCode;
+            visibleRoomsLimit = 12;
 
             // 1. Cập nhật trạng thái Active trên các Tabs
             document.querySelectorAll('.voucher-tab-btn').forEach(btn => btn.classList.remove('active'));
             const activeTab = document.getElementById('tab-voucher-' + voucherCode);
             if (activeTab) activeTab.classList.add('active');
 
-            // 2. Ẩn/Hiện thẻ phòng tương ứng (mỗi voucher đúng 4 phòng, ALL là toàn bộ 12 phòng)
-            const cards = document.querySelectorAll('.agoda-hotel-card');
-            let visibleCount = 0;
-
-            cards.forEach(card => {
-                const cardVoucher = (card.getAttribute('data-voucher') || '').toUpperCase();
-                if (voucherCode === 'ALL' || cardVoucher === voucherCode) {
-                    card.style.display = 'flex';
-                    card.style.animation = 'fadeInCard 0.35s ease forwards';
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none';
-                }
-            });
+            // 2. Ẩn/Hiện thẻ phòng tương ứng kèm phân trang Xem thêm phòng
+            const visibleCount = applyRoomsVisibility(false);
 
             // 3. Cập nhật Banner thông báo nổi
             const banner = document.getElementById('voucher-active-banner');
@@ -2323,6 +2481,7 @@
 
             updateNightCount();
             updateTabCounts();
+            applyRoomsVisibility(false);
 
             // Kiểm tra voucher từ URL hoặc từ controller
             const urlParams = new URLSearchParams(window.location.search);

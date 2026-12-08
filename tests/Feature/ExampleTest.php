@@ -72,5 +72,7 @@ class ExampleTest extends TestCase
         $response->assertSee('5.0');
         $response->assertSee('1 đánh giá');
         $response->assertDontSee('0 đánh giá');
+        $response->assertSee('XEM THÊM PHÒNG');
+        $response->assertSee('btn-liquid-more-rooms', false);
     }
 }
