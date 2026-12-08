@@ -2344,6 +2344,7 @@
             if (savedCardsTheme === 'dark') {
                 const section = document.getElementById('rooms-section');
                 if (section) section.classList.add('dark-cards-active');
+                document.documentElement.classList.add('ks3m-site-dark');
                 const btn = document.getElementById('btnToggleDarkCards');
                 const icon = document.getElementById('themeToggleIcon');
                 if (btn) {
@@ -2364,6 +2365,7 @@
             if (!section) return;
 
             const isDark = section.classList.toggle('dark-cards-active');
+            document.documentElement.classList.toggle('ks3m-site-dark', isDark);
             localStorage.setItem('ql_dpks_cards_theme', isDark ? 'dark' : 'light');
 
             // Kích hoạt hiệu ứng xoay nảy mượt mà cho icon (Spin & bounce animation)

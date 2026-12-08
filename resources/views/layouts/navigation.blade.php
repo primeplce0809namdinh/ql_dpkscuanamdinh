@@ -54,8 +54,11 @@
             </div>
 
             <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-4 shrink-0">
+            <div class="hidden sm:flex sm:items-center sm:ms-4 shrink-0 gap-2.5">
                 <x-member-account-menu variant="light" />
+                <button type="button" data-portal-theme-btn onclick="togglePortalTheme()" class="portal-theme-btn" title="Chuyển chế độ Nền Tối / Sáng" aria-label="Chuyển chế độ Nền Tối / Sáng">
+                    <span data-portal-theme-icon>🌙</span>
+                </button>
             </div>
 
             <!-- Hamburger -->

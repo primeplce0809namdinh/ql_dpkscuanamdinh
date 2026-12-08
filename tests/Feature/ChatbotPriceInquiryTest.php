@@ -106,4 +106,48 @@ class ChatbotPriceInquiryTest extends TestCase
         $this->assertSame($laMer->id, $cards[0]['id']);
         $this->assertStringContainsString('1.140.000đ/đêm', $reply);
     }
+
+    public function test_amenities_and_policy_inquiries_answer_without_false_not_found(): void
+    {
+        config(['services.gemini.key' => null]);
+
+        $laCasa = RoomType::create([
+            'name' => 'La Casa Hanoi Hotel - Classic Garden View',
+            'category' => 'Cao cấp',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 1850000,
+            'capacity' => 2,
+            'amenities' => json_encode(['Wi-Fi miễn phí', 'Bồn tắm nằm', 'Ban công vườn']),
+        ]);
+
+        $peridot = RoomType::create([
+            'name' => 'Peridot Grand Luxury Boutique Hotel - Executive King Room',
+            'category' => 'Hạng sang',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 3230000,
+            'capacity' => 2,
+            'amenities' => json_encode(['Hồ bơi vô cực', 'Spa', 'Máy pha cà phê']),
+        ]);
+
+        $generalAmenities = $this->postJson(route('chatbot.send'), [
+            'message' => 'tiện nghi phòng như nào',
+        ]);
+        $generalAmenities->assertOk();
+        $this->assertStringNotContainsString('Từ khóa: nghi', (string) $generalAmenities->json('reply'));
+        $this->assertStringContainsString('tiện nghi', (string) $generalAmenities->json('reply'));
+
+        $laCasaPolicy = $this->postJson(route('chatbot.send'), [
+            'message' => 'La Casa Hanoi Hotel - Classic Garden View quy định lưu trú như nào',
+        ]);
+        $laCasaPolicy->assertOk();
+        $this->assertSame($laCasa->id, $laCasaPolicy->json('cards.0.id'));
+        $this->assertStringContainsString('Check-in từ 14:00', (string) $laCasaPolicy->json('reply'));
+
+        $peridotAmenities = $this->postJson(route('chatbot.send'), [
+            'message' => 'TIỆN NGHI PHÒNG Peridot Grand Luxury Boutique Hotel - Executive King Room NHƯ NÀO',
+        ]);
+        $peridotAmenities->assertOk();
+        $this->assertSame($peridot->id, $peridotAmenities->json('cards.0.id'));
+        $this->assertStringContainsString('Hồ bơi vô cực', (string) $peridotAmenities->json('reply'));
+    }
 }

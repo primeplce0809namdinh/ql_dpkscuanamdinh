@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdn.tailwindcss.com"></script>
+    @include('components.portal-theme-sync')
     <style>
         body { font-family: 'Montserrat', sans-serif; background-color: #f8fafc; color: #1e293b; }
         .serif-font { font-family: 'Playfair Display', serif; }
@@ -33,6 +34,9 @@
                 @auth
                     <x-member-account-menu variant="dark" />
                 @endauth
+                <button type="button" data-portal-theme-btn onclick="togglePortalTheme()" class="portal-theme-btn portal-theme-btn--dark-header" title="Chuyển chế độ Nền Tối / Sáng" aria-label="Chuyển chế độ Nền Tối / Sáng">
+                    <span data-portal-theme-icon>🌙</span>
+                </button>
             </div>
         </div>
     </header>

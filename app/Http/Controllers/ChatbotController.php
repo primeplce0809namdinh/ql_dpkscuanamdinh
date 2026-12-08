@@ -202,6 +202,8 @@ class ChatbotController extends Controller
         $isBooking = !$explicitFilters && $gemini->hasBookingIntent($data['message']);
         $isContextual = !$explicitFilters && $gemini->isContextualBookingIntent($data['message']);
         $isPriceInquiry = !$explicitFilters && $gemini->hasPriceInquiry($data['message']);
+        $isAmenitiesInquiry = !$explicitFilters && $gemini->hasAmenitiesInquiry($data['message']);
+        $isPolicyInquiry = !$explicitFilters && $gemini->hasPolicyInquiry($data['message']);
         $stayInfo = $this->parseStayDates($data['message']);
 
         // Nếu không tìm thấy phòng đúng tên/bộ lọc khách hàng yêu cầu -> KHÔNG đánh tráo sang phòng khác hoặc phòng cũ
@@ -351,9 +353,9 @@ class ChatbotController extends Controller
             session()->forget('pending_booking');
         }
 
-        // Nếu đang xem trang chi tiết phòng và hỏi về "phòng này" hoặc hỏi giá trực tiếp trên trang phòng đó -> lấy đúng phòng đang mở
+        // Nếu đang xem trang chi tiết phòng và hỏi về "phòng này" hoặc hỏi giá/tiện nghi/quy định trực tiếp trên trang phòng đó -> lấy đúng phòng đang mở
         $isSystemWidePriceAsk = (bool) preg_match('/\b(hệ thống|tất cả|bên bạn|khách sạn bạn|rẻ nhất|đắt nhất|khoảng giá|từ bao nhiêu)\b/iu', $lowerMsg);
-        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && (str_contains($lowerMsg, 'phòng này') || ($isPriceInquiry && !$isSystemWidePriceAsk))) {
+        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && (str_contains($lowerMsg, 'phòng này') || (($isPriceInquiry || $isAmenitiesInquiry || $isPolicyInquiry) && !$isSystemWidePriceAsk))) {
             $exactMatchedRoom = $currentPageRoom;
             $relevantRooms = [$currentPageRoom];
             session(['last_matched_room' => $currentPageRoom]);
@@ -375,6 +377,8 @@ class ChatbotController extends Controller
                 'total_matched' => $exactMatchedRoom ? 1 : ($searchResult['total_matched'] ?? count($relevantRooms)),
                 'relaxed_note' => $searchResult['relaxed_note'] ?? null,
                 'is_price_inquiry' => $isPriceInquiry,
+                'is_amenities_inquiry' => $isAmenitiesInquiry,
+                'is_policy_inquiry' => $isPolicyInquiry,
                 'filters' => $searchResult['filters'] ?? [],
             ],
         ];

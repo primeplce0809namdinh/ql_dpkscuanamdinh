@@ -2468,6 +2468,7 @@
 
         function applyRoomDetailTheme(isDark, animate = false) {
             document.body.classList.toggle('room-dark-active', isDark);
+            document.documentElement.classList.toggle('ks3m-site-dark', isDark);
             const btn = document.getElementById('btnToggleDarkCards');
             const icon = document.getElementById('themeToggleIcon');
             if (icon) {

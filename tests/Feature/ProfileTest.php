@@ -33,6 +33,7 @@ class ProfileTest extends TestCase
         $response->assertSee('Thẻ & Ngân hàng của tôi');
         $response->assertSee('Hoàn tiền & Hủy phòng');
         $response->assertSee('Mới!');
+        $response->assertSee('togglePortalTheme', false);
     }
 
     public function test_profile_information_can_be_updated(): void

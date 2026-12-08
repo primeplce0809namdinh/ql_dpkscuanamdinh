@@ -388,6 +388,67 @@
             max-width: 90px;
         }
     }
+
+    html.ks3m-portal-dark .mam-trigger--light,
+    html.dark .mam-trigger--light {
+        background: #1e293b;
+        border-color: #334155;
+        color: #f8fafc;
+    }
+
+    html.ks3m-portal-dark .mam-trigger--light:hover,
+    html.dark .mam-trigger--light:hover {
+        background: #334155;
+    }
+
+    html.ks3m-portal-dark .mam-panel,
+    html.ks3m-site-dark .mam-panel,
+    body.room-dark-active .mam-panel,
+    html.dark .mam-panel {
+        background: #111f38;
+        box-shadow: 0 18px 45px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(51, 65, 85, 0.75);
+        color: #e2e8f0;
+    }
+
+    html.ks3m-portal-dark .mam-menu-list,
+    html.ks3m-site-dark .mam-menu-list,
+    body.room-dark-active .mam-menu-list,
+    html.dark .mam-menu-list {
+        background: #111f38;
+    }
+
+    html.ks3m-portal-dark .mam-menu-item,
+    html.ks3m-site-dark .mam-menu-item,
+    body.room-dark-active .mam-menu-item,
+    html.dark .mam-menu-item {
+        color: #e2e8f0;
+    }
+
+    html.ks3m-portal-dark .mam-menu-item:hover,
+    html.ks3m-portal-dark .mam-menu-item.is-active,
+    html.ks3m-site-dark .mam-menu-item:hover,
+    html.ks3m-site-dark .mam-menu-item.is-active,
+    body.room-dark-active .mam-menu-item:hover,
+    body.room-dark-active .mam-menu-item.is-active,
+    html.dark .mam-menu-item:hover,
+    html.dark .mam-menu-item.is-active {
+        background: #1a2f52;
+        color: #7dd3fc;
+    }
+
+    html.ks3m-portal-dark .mam-menu-icon,
+    html.ks3m-site-dark .mam-menu-icon,
+    body.room-dark-active .mam-menu-icon,
+    html.dark .mam-menu-icon {
+        color: #38bdf8;
+    }
+
+    html.ks3m-portal-dark .mam-separator,
+    html.ks3m-site-dark .mam-separator,
+    body.room-dark-active .mam-separator,
+    html.dark .mam-separator {
+        background: #1e3357;
+    }
 </style>
 
 <script>

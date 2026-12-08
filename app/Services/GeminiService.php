@@ -39,8 +39,11 @@ class GeminiService
     public function chat(array $history, string $message, array $context = []): string
     {
         $systemPrompt = $this->buildSystemPrompt($context);
-        $apiKey = config('services.gemini.key');
-        $configuredModel = config('services.gemini.model', 'gemini-1.5-flash');
+        $apiKey = trim((string) config('services.gemini.key'), " \t\n\r\0\x0B\"'");
+        $configuredModel = trim((string) config('services.gemini.model', 'gemini-2.5-flash'), " \t\n\r\0\x0B\"'");
+        if ($configuredModel === '') {
+            $configuredModel = 'gemini-2.5-flash';
+        }
 
         // Nếu chưa cấu hình API Key, chuyển sang bộ xử lý thông minh nội bộ
         if (empty($apiKey)) {
@@ -181,6 +184,8 @@ class GeminiService
 
         $searchStatusStr = "TRẠNG THÁI TRUY XUẤT TỪ TOÀN BỘ {$totalRooms} HẠNG PHÒNG TRONG CSDL:\n";
         $isPriceInquiry = !empty($searchInfo['is_price_inquiry']);
+        $isAmenitiesInquiry = !empty($searchInfo['is_amenities_inquiry']);
+        $isPolicyInquiry = !empty($searchInfo['is_policy_inquiry']);
         if ($searchMode === 'not_found') {
             $searchStatusStr .= "- KẾT QUẢ: KHÔNG TÌM THẤY phòng nào khớp chính xác với yêu cầu" . ($requestedName ? " ('{$requestedName}')" : '') . ".\n";
             if ($relaxedNote) {
@@ -191,6 +196,12 @@ class GeminiService
             $searchStatusStr .= "- KẾT QUẢ: Tìm thấy CHÍNH XÁC hạng phòng khách đang tìm trong CSDL. Hãy trả lời đúng thông số của hạng phòng này.\n";
             if ($isPriceInquiry) {
                 $searchStatusStr .= "- YÊU CẦU BẮT BUỘC (HỎI GIÁ): Khách hàng đang hỏi GIÁ TIỀN của đúng hạng phòng này. Phải trả lời TRỰC TIẾP và ĐẦY ĐỦ giá theo ngày, giá theo tuần, giá theo tháng và mức cọc 50% ngay trong câu trả lời đầu tiên, KHÔNG được gợi ý lan man sang các phòng khác!\n";
+            }
+            if ($isAmenitiesInquiry) {
+                $searchStatusStr .= "- YÊU CẦU BẮT BUỘC (HỎI TIỆN NGHI): Khách hàng đang hỏi TIỆN NGHI của hạng phòng này. Hãy liệt kê đầy đủ tiện ích (amenities), giường, diện tích, view, mô tả và dịch vụ đi kèm có trong dữ liệu thực tế.\n";
+            }
+            if ($isPolicyInquiry) {
+                $searchStatusStr .= "- YÊU CẦU BẮT BUỘC (HỎI QUY ĐỊNH LƯU TRÚ): Khách hàng đang hỏi QUY ĐỊNH LƯU TRÚ của hạng phòng này. Hãy trả lời rõ giờ check-in (14:00), check-out (12:00), sức chứa tối đa, CCCD khi nhận phòng và chính sách hủy/hoàn tiền tại /my-refunds.\n";
             }
         } elseif ($searchMode === 'search_list') {
             $searchStatusStr .= "- KẾT QUẢ: Tìm thấy tổng cộng {$totalMatched} hạng phòng khớp tiêu chí trong toàn bộ CSDL (đang liệt kê các kết quả phù hợp nhất bên dưới).\n";
@@ -479,6 +490,8 @@ PROMPT;
             : $this->matchBestRoom($message, $rooms);
         $isBooking = $this->hasBookingIntent($message);
         $isPriceInquiry = !empty($searchInfo['is_price_inquiry']) || $this->hasPriceInquiry($message);
+        $isAmenitiesInquiry = !empty($searchInfo['is_amenities_inquiry']) || $this->hasAmenitiesInquiry($message);
+        $isPolicyInquiry = !empty($searchInfo['is_policy_inquiry']) || $this->hasPolicyInquiry($message);
 
         if (!$matchedResult && ($this->isContextualBookingIntent($message) || $isBooking)) {
             $contextRoom = $context['last_matched_room'] ?? $context['current_page_room'] ?? (function_exists('session') ? \session('last_matched_room') : null);
@@ -560,6 +573,29 @@ PROMPT;
                     . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
             }
 
+            if ($isAmenitiesInquiry) {
+                $amenitiesText = trim((string) ($r['amenities_text'] ?? (is_array($r['amenities'] ?? null) ? implode(', ', $r['amenities']) : '')));
+                if ($amenitiesText === '') {
+                    $amenitiesText = 'Wi-Fi tốc độ cao, Điều hòa 2 chiều, Smart TV, Tủ lạnh mini, Két an toàn, Bàn làm việc, Phòng tắm riêng tiện nghi';
+                }
+
+                return "Dạ, tiện nghi chi tiết của hạng phòng {$r['name']} ({$r['category']} • {$r['location']}) gồm có ạ:\n\n"
+                    . "• Tiện ích trong phòng: {$amenitiesText}\n"
+                    . "• Loại giường & Diện tích: {$r['bed_type']} • {$r['size']}\n"
+                    . "• Hướng nhìn (View): {$r['view']} | Sức chứa tối đa: {$r['capacity']} khách\n"
+                    . "• Giá tham khảo: {$p} (đặt trực tuyến hoặc qua trợ lý AI)\n\n"
+                    . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
+            }
+
+            if ($isPolicyInquiry) {
+                return "Dạ, quy định lưu trú khi đặt phòng {$r['name']} ({$r['location']}) như sau ạ:\n\n"
+                    . "1. Giờ nhận & trả phòng: Check-in từ 14:00 • Check-out trước 12:00 (có thể linh hoạt chọn giờ khi đặt phòng).\n"
+                    . "2. Số lượng khách & giấy tờ: Tối đa {$r['capacity']} khách/phòng, xuất trình CCCD hoặc Hộ chiếu khi nhận phòng.\n"
+                    . "3. Đặt cọc & thanh toán: Chọn đặt cọc trước 50% ({$depositEst}) hoặc thanh toán 100% qua VietQR / tại quầy.\n"
+                    . "4. Hủy phòng & hoàn tiền: Hỗ trợ tự hủy đơn chờ xác nhận tại /my-bookings hoặc gửi yêu cầu hoàn tiền về thẻ/ngân hàng tại /my-refunds.\n\n"
+                    . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
+            }
+
             if ($uiRendersCards) {
                 return "Dạ, em đã tìm thấy chính xác hạng phòng {$r['name']} (giá {$p} • {$r['location']}) theo yêu cầu của quý khách:\n\n"
                     . "[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]";
@@ -586,6 +622,22 @@ PROMPT;
         if ($this->isContextualBookingIntent($message)) {
             return "Dạ, hiện tại em chưa rõ quý khách đang muốn đặt phòng tại khách sạn hoặc chi nhánh nào ạ.\n\n"
                 . "Quý khách vui lòng cho em biết tên khách sạn (ví dụ: Silk Path Sa Pa, Mường Thanh, Marriott...) hoặc địa điểm mong muốn, em sẽ hỗ trợ đặt giữ phòng ngay nhé!";
+        }
+
+        if ($isAmenitiesInquiry) {
+            return "Dạ, các hạng phòng tại Khách Sạn 3 Miền đều được trang bị đầy đủ tiện nghi tiêu chuẩn 3–5 sao:\n\n"
+                . "• Trong phòng: Wi-Fi tốc độ cao miễn phí, Điều hòa 2 chiều, Smart TV, Minibar, Két an toàn, Máy sấy tóc, Bàn làm việc.\n"
+                . "• Tùy hạng phòng: Bồn tắm nằm thư giãn, Ban công riêng hướng biển/núi/thành phố, Hồ bơi vô cực, Phòng Gym & Spa.\n"
+                . "• Dịch vụ đi kèm: Buffet sáng, Đưa đón sân bay, Giặt ủi lấy ngay.\n\n"
+                . "Quý khách muốn xem tiện nghi cụ thể của khách sạn nào chỉ cần nhắn tên khách sạn (VD: 'tiện nghi phòng Peridot Grand') hoặc mở Bộ lọc để chọn tiện ích mong muốn ạ!";
+        }
+
+        if ($isPolicyInquiry) {
+            return "Dạ, quy định lưu trú chung trên toàn hệ thống Khách Sạn 3 Miền như sau ạ:\n\n"
+                . "1. Nhận & Trả phòng: Check-in tiêu chuẩn từ 14:00 • Check-out trước 12:00 trưa.\n"
+                . "2. Thủ tục nhận phòng: Mang theo CCCD hoặc Hộ chiếu hợp lệ khớp thông tin người đặt.\n"
+                . "3. Thanh toán & Cọc: Hỗ trợ đặt cọc trước 50% qua VietQR hoặc thanh toán 100% tại quầy lễ tân.\n"
+                . "4. Hủy phòng & Hoàn tiền: Khách có thể tự hủy đơn hoặc gửi yêu cầu hoàn tiền trực tuyến tại /my-refunds.";
         }
 
         // 7. Fallback lọc phòng nếu gọi trực tiếp fallbackSmartReply mà không đi qua analyzeAndSearchRooms
@@ -709,6 +761,32 @@ PROMPT;
 
         return (bool) preg_match(
             '/\b(bao nhieu tien|nhieu tien|may tien|gia bao nhieu|gia the nao|gia nhu the nao|gia ca|gia phong|gia thue|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien phong|gia ngay|gia tuan|gia thang)\b/',
+            $norm
+        );
+    }
+
+    /**
+     * Kiểm tra xem người dùng có đang hỏi về tiện nghi / tiện ích phòng hay không.
+     */
+    public function hasAmenitiesInquiry(string $message): bool
+    {
+        $norm = $this->removeVietnameseAccents($message);
+
+        return (bool) preg_match(
+            '/\b(tien nghi|tien ich|trang bi|noi that|co nhung gi|co gi ben trong|bao gom gi|bon tam|wifi|dieu hoa)\b/',
+            $norm
+        );
+    }
+
+    /**
+     * Kiểm tra xem người dùng có đang hỏi về quy định / chính sách lưu trú hay không.
+     */
+    public function hasPolicyInquiry(string $message): bool
+    {
+        $norm = $this->removeVietnameseAccents($message);
+
+        return (bool) preg_match(
+            '/\b(quy dinh|noi quy|chinh sach|luu tru|thu tuc|giay to|cccd|hoan tien|huy phong|thu cung|hut thuoc|tre em)\b/',
             $norm
         );
     }

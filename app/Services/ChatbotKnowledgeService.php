@@ -695,18 +695,18 @@ class ChatbotKnowledgeService
 
         $norm = $this->normalizeText((string) $strippedForSearch);
 
+        $inquiryPhraseRegex = '/\b(?:bao nhieu tien|nhieu tien|may tien|gia bao nhieu|co gia bao nhieu|gia ca the nao|gia the nao|gia nhu the nao|gia thue|gia phong|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien|la bao nhieu|la may|la gi|cho hoi|xin hoi|hoi ve|toi muon hoi|minh muon hoi|toi muon dat|minh muon dat|muon dat|dat phong|dat ho toi|dat giup toi|dat cho toi|dat ho|dat giup|book ho|tim kiem|tim giup|tu van|giup toi|ho toi|theo ngay|theo tuan|theo thang|gia ngay|gia tuan|gia thang|1 dem|mot dem|chi tiet|thong tin|con phong khong|con trong khong|co tot khong|co dep khong|o dau|phong nay|phong do|tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien)\b/';
+
         // Giữ lại cụm tên khách sạn/phòng nguyên vẹn (bao gồm "La", "Resort", "Hotel"...) trước khi tách stop words
-        $rawNamePhrase = trim((string) preg_replace(
-            '/\b(?:bao nhieu tien|nhieu tien|may tien|gia bao nhieu|co gia bao nhieu|gia ca the nao|gia the nao|gia nhu the nao|gia thue|gia phong|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien|la bao nhieu|la may|la gi|cho hoi|xin hoi|hoi ve|toi muon hoi|minh muon hoi|toi muon dat|minh muon dat|muon dat|dat phong|dat ho toi|dat giup toi|dat cho toi|dat ho|dat giup|book ho|tim kiem|tim giup|tu van|giup toi|ho toi|theo ngay|theo tuan|theo thang|gia ngay|gia tuan|gia thang|1 dem|mot dem|chi tiet|thong tin|con phong khong|con trong khong|co tot khong|co dep khong|o dau|phong nay|phong do)\b/',
-            ' ',
-            $norm
-        ));
+        $rawNamePhrase = trim((string) preg_replace($inquiryPhraseRegex, ' ', $norm));
         $rawNamePhrase = trim((string) preg_replace('/\s+/', ' ', $rawNamePhrase));
 
         // 3. Nhận diện ý muốn xem phòng khác / danh sách nhiều phòng
         $wantsDifferent = (bool) preg_match('/\b(phong khac|khac di|cai khac|lua chon khac|goi y khac|khach san khac|xem them|doi phong)\b/', $norm);
         $wantsPluralList = (bool) preg_match('/\b(cac phong|nhung phong|danh sach|tat ca|bao nhieu phong|co nhung|liet ke|goi y|nhieu phong|phong nao|o dau)\b/', $norm) || $wantsDifferent;
-        $isRoomBrowse = (bool) preg_match('/\b(tim|kiem|xem|goi y|tu van|phong|khach san|resort|hotel)\b/', $norm);
+        $isPolicyOrAttrOnly = (bool) preg_match('/\b(tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|thu tuc|hoan tien|gio nhan|gio tra|check in|check out)\b/', $norm)
+            && ! preg_match('/\b(tim|kiem|liet ke|danh sach|goi y|phong nao|khach san nao)\b/', $norm);
+        $isRoomBrowse = ! $isPolicyOrAttrOnly && (bool) preg_match('/\b(tim|kiem|xem|goi y|tu van|phong|khach san|resort|hotel)\b/', $norm);
 
         // 3.5 Nhận diện mã ưu đãi (Voucher) và yêu cầu phòng còn trống
         $voucher = null;
@@ -824,8 +824,13 @@ class ChatbotKnowledgeService
             }
         }
 
-        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại
-        $rawTokens = array_values(array_filter(preg_split('/\s+/', $norm) ?: [], fn (string $t): bool => strlen($t) >= 2));
+        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ trước các cụm từ hỏi tiện nghi/quy định)
+        $normForTokens = trim((string) preg_replace(
+            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong)\b/',
+            ' ',
+            $norm
+        ));
+        $rawTokens = array_values(array_filter(preg_split('/\s+/', $normForTokens) ?: [], fn (string $t): bool => strlen($t) >= 2));
         $nameTokens = array_values(array_filter($rawTokens, fn (string $t): bool => !in_array($t, self::STOP_WORDS, true)));
 
         // Nếu không còn từ khóa nào khác ngoài tên thành phố (VD: "tìm phòng Đà Nẵng", "khách sạn Phú Quốc"), đây là tìm theo thành phố
