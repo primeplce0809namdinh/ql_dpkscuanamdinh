@@ -379,6 +379,25 @@
                             <i data-lucide="concierge-bell" class="w-4 h-4 text-pink-300 shrink-0"></i>
                             <span class="sidebar-text truncate">Dịch vụ &amp; Hóa đơn</span>
                         </a>
+                        @php
+                            $pendingRefundBadge = 0;
+                            try {
+                                if (\Illuminate\Support\Facades\Schema::hasTable('refund_requests')) {
+                                    $pendingRefundBadge = \App\Models\RefundRequest::where('status', \App\Models\RefundRequest::STATUS_PENDING)->count();
+                                }
+                            } catch (\Throwable $e) {
+                                $pendingRefundBadge = 0;
+                            }
+                        @endphp
+                        <a href="{{ route('admin.refunds.index') }}" class="sidebar-item flex items-center justify-between gap-2 px-3 py-2 rounded-xl font-medium transition {{ request()->routeIs('admin.refunds.*') ? 'bg-blue-600/80 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}" title="Quản lý Hoàn tiền & Giao dịch">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-300 shrink-0"></i>
+                                <span class="sidebar-text truncate">Hoàn tiền &amp; Giao dịch</span>
+                            </span>
+                            @if($pendingRefundBadge > 0)
+                                <span class="sidebar-badge text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900">{{ $pendingRefundBadge }}</span>
+                            @endif
+                        </a>
                         <div class="sidebar-item flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-slate-500 cursor-not-allowed select-none" title="Module chi phí chưa kích hoạt bảng dữ liệu">
                             <span class="flex items-center gap-3 min-w-0">
                                 <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>

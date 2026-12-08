@@ -1,48 +1,19 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lịch Sử Đặt Chỗ Của Tôi - Khách sạn 3 miền</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: 'Montserrat', sans-serif; background-color: #f8fafc; color: #1e293b; }
-        .serif-font { font-family: 'Playfair Display', serif; }
-        .header { background-color: #1a365d; padding: 20px 0; }
-        .header a.logo { color: #fff; font-size: 22px; font-weight: 700; text-decoration: none; font-family: 'Playfair Display', serif; }
-    </style>
-<body class="min-h-screen flex flex-col justify-between">
-    @include('components.flash-notification')
-    <!-- Header -->
-    <header class="header">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
-            <a href="{{ route('home') }}" class="logo" style="display: flex; align-items: center; text-decoration: none;" title="Khách Sạn 3 Miền">
-                <img src="{{ asset('images/logo-ks3m-cropped.png') }}" alt="Khách Sạn 3 Miền" style="height: 52px; width: auto; object-fit: contain;">
-            </a>
-            <div class="flex items-center gap-3 flex-wrap">
-                <a href="{{ route('home') }}" class="text-white text-sm hover:underline whitespace-nowrap mr-1">&larr; Về trang chủ</a>
-                @auth
-                    <x-member-account-menu variant="dark" />
-                @endauth
-            </div>
+<x-customer-portal-layout title="Lịch Sử Đặt Chỗ Của Tôi - Khách sạn 3 miền">
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-slate-200 gap-4">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 serif-font">Lịch Sử Đặt Phòng Của Tôi</h1>
+            <p class="text-slate-500 mt-1 text-sm">Theo dõi chi tiết trạng thái phòng đã đặt và lịch sử lưu trú của bạn.</p>
         </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
-        <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-slate-200 gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-slate-900 serif-font">Lịch Sử Đặt Phòng Của Tôi</h1>
-                <p class="text-slate-500 mt-1 text-sm">Theo dõi chi tiết trạng thái phòng đã đặt và lịch sử lưu trú của bạn.</p>
-            </div>
-            <a href="{{ route('home') }}" class="inline-flex items-center px-4 py-2 bg-blue-900 text-white font-medium text-sm rounded-lg hover:bg-blue-800 transition">
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <a href="{{ route('my.transactions') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-lg hover:bg-slate-50 transition">
+                <i class="fa-solid fa-receipt text-blue-700"></i>
+                <span>Lịch sử giao dịch</span>
+            </a>
+            <a href="{{ route('home') }}" class="inline-flex items-center px-4 py-2 bg-blue-900 text-white font-medium text-xs sm:text-sm rounded-lg hover:bg-blue-800 transition">
                 + Đặt thêm phòng khác
             </a>
         </div>
+    </div>
 
         @if(isset($notifications) && $notifications->isNotEmpty())
             <div class="mb-6 space-y-3">
@@ -236,14 +207,8 @@
                 </div>
             </div>
         @endif
-    </main>
 
-    <!-- Footer -->
-    <footer class="bg-slate-900 text-slate-400 text-center py-6 text-sm border-t border-slate-800">
-        <p>© 2026 Khách Sạn 3 Miền. Hệ thống đặt phòng khách sạn trực tuyến hàng đầu.</p>
-    </footer>
-
-    @include('components.vietqr-payment-modal')
-    @include('components.chatbot-bubble')
-</body>
-</html>
+    <x-slot name="modals">
+        @include('components.vietqr-payment-modal')
+    </x-slot>
+</x-customer-portal-layout>

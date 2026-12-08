@@ -107,6 +107,10 @@
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-amber-600"></i>
                     <span>Đơn đặt &amp; Hóa đơn</span>
                 </a>
+                <a href="{{ route('admin.refunds.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-600"></i>
+                    <span>Hoàn tiền &amp; Giao dịch</span>
+                </a>
                 <a href="{{ route('admin.database.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/30 hover:bg-amber-100 text-amber-900 dark:text-amber-200 text-xs font-bold transition">
                     <i data-lucide="database" class="w-3.5 h-3.5"></i>
                     <span>Quản trị Database</span>
@@ -155,6 +159,7 @@
         @include('admin.dashboard.partials.charts')
         @include('admin.dashboard.partials.checkin-checkout-queues')
         @include('admin.dashboard.partials.room-status-grid')
+        @include('admin.dashboard.partials.customer-portal-insights')
         @include('admin.dashboard.partials.recent-bookings-and-activities')
     </div>
 

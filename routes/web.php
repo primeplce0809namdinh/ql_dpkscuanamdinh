@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MediaController as AdminMediaController;
+use App\Http\Controllers\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\RoomController as AdminRoomController;
@@ -49,10 +50,15 @@ Route::post('/chatbot/send', [ChatbotController::class, 'send'])
 Route::post('/chatbot/reset', [ChatbotController::class, 'reset'])
     ->name('chatbot.reset');
 
-// Đặt chỗ của tôi (Khách hàng xem lịch sử đặt phòng & hủy đơn)
-Route::get('/my-bookings', [CustomerBookingController::class, 'index'])->middleware('auth')->name('my.bookings');
-Route::post('/my-bookings/{id}/cancel', [CustomerBookingController::class, 'cancel'])->middleware('auth')->name('my.bookings.cancel');
-Route::post('/my-bookings/confirm-payment-notification', [CustomerBookingController::class, 'confirmPaymentNotification'])->middleware('auth')->name('my.bookings.confirm-payment-notification');
+// Đặt chỗ của tôi, Giao dịch & Hoàn tiền (Khách hàng)
+Route::middleware('auth')->group(function () {
+    Route::get('/my-bookings', [CustomerBookingController::class, 'index'])->name('my.bookings');
+    Route::post('/my-bookings/{id}/cancel', [CustomerBookingController::class, 'cancel'])->name('my.bookings.cancel');
+    Route::post('/my-bookings/confirm-payment-notification', [CustomerBookingController::class, 'confirmPaymentNotification'])->name('my.bookings.confirm-payment-notification');
+    Route::get('/my-transactions', [CustomerBookingController::class, 'transactions'])->name('my.transactions');
+    Route::get('/my-refunds', [CustomerBookingController::class, 'refunds'])->name('my.refunds');
+    Route::post('/my-refunds', [CustomerBookingController::class, 'storeRefund'])->name('my.refunds.store');
+});
 
 // Trang dashboard cá nhân (Admin tự chuyển sang Hotel PMS Dashboard)
 Route::get('/dashboard', function () {
@@ -82,6 +88,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/room-status', [AdminDashboardController::class, 'roomStatus'])->name('room-status.index');
     Route::get('/services-invoices', [AdminDashboardController::class, 'servicesInvoices'])->name('services-invoices.index');
     Route::post('/services-invoices/services', [AdminDashboardController::class, 'storeService'])->name('services-invoices.services.store');
+    Route::get('/refunds', [AdminRefundController::class, 'index'])->name('refunds.index');
+    Route::post('/refunds/{id}/approve', [AdminRefundController::class, 'approve'])->name('refunds.approve')->whereNumber('id');
+    Route::post('/refunds/{id}/complete', [AdminRefundController::class, 'complete'])->name('refunds.complete')->whereNumber('id');
+    Route::post('/refunds/{id}/reject', [AdminRefundController::class, 'reject'])->name('refunds.reject')->whereNumber('id');
     Route::get('/activities', [AdminDashboardController::class, 'activities'])->name('activities.index');
 
     // 2. Quản lý phòng hợp nhất (Hạng phòng & Sơ đồ Phòng vật lý)

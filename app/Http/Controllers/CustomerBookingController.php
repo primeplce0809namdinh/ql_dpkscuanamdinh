@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invoice;
 use App\Models\Notification;
+use App\Models\Payment;
+use App\Models\RefundRequest;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CustomerBookingController extends Controller
@@ -102,6 +106,205 @@ class CustomerBookingController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Display payment transactions and invoices belonging to the authenticated customer.
+     */
+    public function transactions(): View
+    {
+        $user = auth()->user();
+        $hasReservationUserId = Schema::hasColumn('reservations', 'user_id');
+        $loyalty = $user->getLoyaltyStats();
+
+        $invoices = Invoice::query()
+            ->whereHas('reservation', function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->with(['reservation.reservationRooms.room.roomType', 'payments'])
+            ->latest()
+            ->paginate(10, ['*'], 'invoices_page');
+
+        $payments = Payment::query()
+            ->whereHas('invoice.reservation', function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->with(['invoice.reservation.reservationRooms.room.roomType'])
+            ->latest()
+            ->paginate(10, ['*'], 'payments_page');
+
+        $totalPaid = (float) Payment::query()
+            ->whereHas('invoice.reservation', function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->sum('amount');
+
+        $totalInvoiced = (float) Invoice::query()
+            ->whereHas('reservation', function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->sum('gross_total');
+
+        $summary = [
+            'total_paid' => $totalPaid,
+            'total_invoiced' => $totalInvoiced,
+            'payment_count' => $payments->total(),
+            'invoice_count' => $invoices->total(),
+        ];
+
+        return view('customer.transactions', compact('invoices', 'payments', 'summary', 'loyalty'));
+    }
+
+    /**
+     * Display refund requests and cancellation options for the authenticated customer.
+     */
+    public function refunds(): View
+    {
+        RefundRequest::ensureTable();
+        $user = auth()->user();
+        $hasReservationUserId = Schema::hasColumn('reservations', 'user_id');
+        $loyalty = $user->getLoyaltyStats();
+
+        $refundRequests = RefundRequest::query()
+            ->where(function (Builder $query) use ($user, $hasReservationUserId): void {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('reservation', function (Builder $resQuery) use ($user, $hasReservationUserId): void {
+                        $this->applyReservationOwnerFilter($resQuery, $user, $hasReservationUserId);
+                    });
+            })
+            ->with(['reservation.reservationRooms.room.roomType', 'invoice'])
+            ->latest()
+            ->paginate(10);
+
+        $eligibleReservations = Reservation::query()
+            ->where(function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->whereIn('status', ['Pending', 'Confirmed', 'Canceled'])
+            ->whereDoesntHave('refundRequests', function (Builder $refundQuery): void {
+                $refundQuery->whereIn('status', [
+                    RefundRequest::STATUS_PENDING,
+                    RefundRequest::STATUS_APPROVED,
+                    RefundRequest::STATUS_COMPLETED,
+                ]);
+            })
+            ->with(['reservationRooms.room.roomType', 'invoices.payments'])
+            ->latest()
+            ->get();
+
+        $allUserRefunds = RefundRequest::query()
+            ->where(function (Builder $query) use ($user, $hasReservationUserId): void {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('reservation', function (Builder $resQuery) use ($user, $hasReservationUserId): void {
+                        $this->applyReservationOwnerFilter($resQuery, $user, $hasReservationUserId);
+                    });
+            })
+            ->get(['status', 'approved_amount', 'requested_amount']);
+
+        $summary = [
+            'pending_count' => $allUserRefunds->where('status', RefundRequest::STATUS_PENDING)->count(),
+            'completed_count' => $allUserRefunds->whereIn('status', [RefundRequest::STATUS_APPROVED, RefundRequest::STATUS_COMPLETED])->count(),
+            'refunded_total' => (float) $allUserRefunds
+                ->whereIn('status', [RefundRequest::STATUS_APPROVED, RefundRequest::STATUS_COMPLETED])
+                ->sum(fn (RefundRequest $req): float => (float) ($req->approved_amount ?? $req->requested_amount)),
+            'eligible_count' => $eligibleReservations->count(),
+        ];
+
+        return view('customer.refunds', compact('user', 'refundRequests', 'eligibleReservations', 'summary', 'loyalty'));
+    }
+
+    /**
+     * Store a new customer refund & cancellation request.
+     */
+    public function storeRefund(Request $request): RedirectResponse
+    {
+        RefundRequest::ensureTable();
+        $user = auth()->user();
+        $hasReservationUserId = Schema::hasColumn('reservations', 'user_id');
+
+        $validated = $request->validate([
+            'reservation_id' => ['required', 'integer'],
+            'refund_method' => ['required', Rule::in(['bank', 'card'])],
+            'bank_name' => ['required', 'string', 'max:120'],
+            'bank_account_number' => ['required', 'string', 'max:50'],
+            'bank_account_holder' => ['required', 'string', 'max:120'],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ], [
+            'reservation_id.required' => 'Vui lòng chọn đơn đặt phòng cần hoàn tiền / hủy phòng.',
+            'bank_name.required' => 'Vui lòng nhập tên ngân hàng hoặc loại thẻ nhận hoàn tiền.',
+            'bank_account_number.required' => 'Vui lòng nhập số tài khoản hoặc số thẻ nhận tiền.',
+            'bank_account_holder.required' => 'Vui lòng nhập tên chủ tài khoản.',
+            'reason.required' => 'Vui lòng nhập lý do hủy phòng / hoàn tiền.',
+            'reason.min' => 'Lý do hoàn tiền cần tối thiểu 5 ký tự.',
+        ]);
+
+        $reservation = Reservation::query()
+            ->where('id', (int) $validated['reservation_id'])
+            ->where(function (Builder $query) use ($user, $hasReservationUserId): void {
+                $this->applyReservationOwnerFilter($query, $user, $hasReservationUserId);
+            })
+            ->with(['invoices.payments'])
+            ->firstOrFail();
+
+        if (! in_array($reservation->status, ['Pending', 'Confirmed', 'Canceled'], true)) {
+            return back()->with('error', 'Đơn đặt phòng này đang lưu trú hoặc đã hoàn tất nên không thể tạo yêu cầu hoàn tiền tự động.');
+        }
+
+        $alreadyActive = RefundRequest::query()
+            ->where('reservation_id', $reservation->id)
+            ->whereIn('status', [
+                RefundRequest::STATUS_PENDING,
+                RefundRequest::STATUS_APPROVED,
+                RefundRequest::STATUS_COMPLETED,
+            ])
+            ->exists();
+
+        if ($alreadyActive) {
+            return back()->with('error', 'Đơn #' . $reservation->id . ' đã có yêu cầu hoàn tiền đang được xử lý.');
+        }
+
+        $invoice = $reservation->invoices->first();
+        $paidAmount = $invoice ? (float) $invoice->payments->sum('amount') : 0.0;
+        $requestedAmount = $paidAmount > 0 ? $paidAmount : (float) ($reservation->deposit ?? 0);
+
+        $refund = RefundRequest::create([
+            'user_id' => $user->id,
+            'reservation_id' => $reservation->id,
+            'invoice_id' => $invoice?->id,
+            'requested_amount' => $requestedAmount,
+            'refund_method' => $validated['refund_method'],
+            'bank_name' => trim($validated['bank_name']),
+            'bank_account_number' => trim($validated['bank_account_number']),
+            'bank_account_holder' => mb_strtoupper(trim($validated['bank_account_holder']), 'UTF-8'),
+            'reason' => trim($validated['reason']),
+            'status' => RefundRequest::STATUS_PENDING,
+        ]);
+
+        if ($reservation->status === 'Pending') {
+            $reservation->update([
+                'status' => 'Canceled',
+                'cancellation_reason' => 'Khách gửi yêu cầu hoàn tiền #' . $refund->id . ': ' . trim($validated['reason']),
+            ]);
+        }
+
+        try {
+            if (Schema::hasTable('notifications')) {
+                Notification::create([
+                    'user_id' => $user->id,
+                    'reservation_id' => $reservation->id,
+                    'type' => 'success',
+                    'title' => 'ĐÃ TIẾP NHẬN YÊU CẦU HOÀN TIỀN!',
+                    'message' => 'Yêu cầu hoàn tiền #' . $refund->id . ' cho đơn #' . $reservation->id . ' (' . number_format($requestedAmount, 0, ',', '.') . 'đ) đã được gửi tới bộ phận lễ tân / quản trị để duyệt.',
+                    'action_url' => route('my.refunds'),
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Bỏ qua nếu bảng notifications chưa sẵn sàng
+        }
+
+        return redirect()->route('my.refunds')
+            ->with('success', 'Đã gửi yêu cầu hoàn tiền #' . $refund->id . ' cho đơn #' . $reservation->id . '. Lễ tân sẽ kiểm tra và phản hồi sớm nhất!');
     }
 
     /**

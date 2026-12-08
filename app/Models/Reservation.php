@@ -44,4 +44,9 @@ class Reservation extends Model
     {
         return $this->hasMany(Invoice::class);
     }
+
+    public function refundRequests()
+    {
+        return $this->hasMany(RefundRequest::class);
+    }
 }

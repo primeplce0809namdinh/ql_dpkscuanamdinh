@@ -429,7 +429,7 @@
                     <span class="mam-menu-label">Thẻ &amp; Ngân hàng của tôi</span>
                 </a>
 
-                <a href="{{ route('my.bookings') }}" class="mam-menu-item">
+                <a href="{{ route('my.transactions') }}" class="mam-menu-item {{ request()->routeIs('my.transactions*') ? 'is-active' : '' }}">
                     <span class="mam-menu-icon"><i class="fa-solid fa-receipt"></i></span>
                     <span class="mam-menu-label">Lịch sử giao dịch</span>
                 </a>
@@ -442,7 +442,7 @@
                     @endif
                 </a>
 
-                <a href="{{ route('my.bookings') }}" class="mam-menu-item">
+                <a href="{{ route('my.refunds') }}" class="mam-menu-item {{ request()->routeIs('my.refunds*') ? 'is-active' : '' }}">
                     <span class="mam-menu-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
                     <span class="mam-menu-label">Hoàn tiền &amp; Hủy phòng</span>
                     <span class="mam-badge-new">Mới!</span>

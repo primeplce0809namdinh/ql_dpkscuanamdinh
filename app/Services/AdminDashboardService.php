@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\MediaFile;
 use App\Models\Notification;
 use App\Models\Payment;
+use App\Models\RefundRequest;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\Review;
@@ -131,6 +132,7 @@ class AdminDashboardService
         $activities = $this->buildRecentActivities();
         $alerts = $this->buildAlerts($now, $queues);
         $database = $this->getDatabaseOverviewData();
+        $customerPortal = $this->buildCustomerPortalData();
 
         return [
             'range' => $range,
@@ -144,6 +146,7 @@ class AdminDashboardService
             'activities' => $activities,
             'alerts' => $alerts,
             'database' => $database,
+            'customerPortal' => $customerPortal,
             'roomTypesCount' => RoomType::count(),
             'servicesCount' => Schema::hasTable('services') ? Service::count() : 0,
             'reviewsSummary' => [
@@ -927,7 +930,91 @@ class AdminDashboardService
             ];
         }
 
+        if (Schema::hasTable('refund_requests')) {
+            $pendingRefunds = RefundRequest::where('status', RefundRequest::STATUS_PENDING)->count();
+            if ($pendingRefunds > 0) {
+                $alerts[] = [
+                    'level' => 'warning',
+                    'icon' => 'rotate-ccw',
+                    'title' => "{$pendingRefunds} yêu cầu hoàn tiền chờ duyệt",
+                    'desc' => 'Khách hàng đang chờ xét duyệt hoàn tiền / hủy phòng.',
+                    'url' => route('admin.refunds.index', ['status' => 'Pending']),
+                ];
+            }
+        }
+
         return $alerts;
+    }
+
+    /**
+     * Build aggregated customer portal metrics (payments, refund requests, and loyalty tiers).
+     *
+     * @return array<string, mixed>
+     */
+    private function buildCustomerPortalData(): array
+    {
+        RefundRequest::ensureTable();
+
+        $pendingRefundsCount = Schema::hasTable('refund_requests')
+            ? RefundRequest::where('status', RefundRequest::STATUS_PENDING)->count()
+            : 0;
+        $totalRefundedAmount = Schema::hasTable('refund_requests')
+            ? (float) RefundRequest::query()
+                ->whereIn('status', [RefundRequest::STATUS_APPROVED, RefundRequest::STATUS_COMPLETED])
+                ->selectRaw('COALESCE(SUM(COALESCE(approved_amount, requested_amount)), 0) as total')
+                ->value('total')
+            : 0.0;
+
+        $recentRefunds = Schema::hasTable('refund_requests')
+            ? RefundRequest::with(['user', 'reservation.guest'])->latest()->take(5)->get()
+            : collect();
+
+        $paymentsCount = Schema::hasTable('payments') ? Payment::count() : 0;
+        $totalPaidAmount = Schema::hasTable('payments') ? (float) Payment::sum('amount') : 0.0;
+        $recentPayments = Schema::hasTable('payments')
+            ? Payment::with(['invoice.reservation.guest'])->latest()->take(5)->get()
+            : collect();
+
+        $members = User::query()
+            ->where('role', '!=', User::ROLE_ADMIN)
+            ->latest()
+            ->take(12)
+            ->get()
+            ->map(function (User $member): array {
+                $loyalty = $member->getLoyaltyStats();
+
+                return [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'phone' => $member->phone,
+                    'bookings' => $loyalty['bookings'],
+                    'points' => $loyalty['points'],
+                    'tier_name' => $loyalty['tier_name'],
+                    'priority_label' => $loyalty['priority_label'],
+                    'has_bank' => ! empty($member->bank_name) && ! empty($member->bank_account_number),
+                    'bank_summary' => $member->bank_name && $member->masked_bank_account
+                        ? $member->bank_name . ' (' . $member->masked_bank_account . ')'
+                        : null,
+                ];
+            })
+            ->sortByDesc('points')
+            ->take(5)
+            ->values();
+
+        return [
+            'pending_refunds_count' => $pendingRefundsCount,
+            'total_refunded_amount' => $totalRefundedAmount,
+            'recent_refunds' => $recentRefunds,
+            'payments_count' => $paymentsCount,
+            'total_paid_amount' => $totalPaidAmount,
+            'recent_payments' => $recentPayments,
+            'members_count' => User::where('role', '!=', User::ROLE_ADMIN)->count(),
+            'linked_bank_count' => Schema::hasColumn('users', 'bank_account_number')
+                ? User::where('role', '!=', User::ROLE_ADMIN)->whereNotNull('bank_account_number')->count()
+                : 0,
+            'top_members' => $members,
+        ];
     }
 
     /**
@@ -1003,8 +1090,16 @@ class AdminDashboardService
                 'label' => 'Giao dịch thanh toán',
                 'icon' => 'credit-card',
                 'count' => Payment::count(),
-                'manage_route' => route('admin.reservations.index'),
+                'manage_route' => route('admin.refunds.index'),
                 'description' => 'Lịch sử chuyển khoản VietQR, thẻ quốc tế và tiền cọc.',
+            ],
+            [
+                'name' => 'refund_requests',
+                'label' => 'Yêu cầu hoàn tiền',
+                'icon' => 'rotate-ccw',
+                'count' => Schema::hasTable('refund_requests') ? RefundRequest::count() : 0,
+                'manage_route' => route('admin.refunds.index'),
+                'description' => 'Danh sách yêu cầu hủy phòng & hoàn tiền từ khách hàng.',
             ],
             [
                 'name' => 'services',
