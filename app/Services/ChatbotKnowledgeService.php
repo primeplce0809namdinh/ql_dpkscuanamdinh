@@ -129,10 +129,18 @@ class ChatbotKnowledgeService
                 $serviceMaxUpdate = Service::max('updated_at') ?? '0';
             }
 
+            $reviewCount = 0;
+            $reviewMaxUpdate = '0';
+            if (Schema::hasTable('reviews')) {
+                $reviewCount = \App\Models\Review::count();
+                $reviewMaxUpdate = \App\Models\Review::max('updated_at') ?? '0';
+            }
+
             return md5(
                 "rt_{$roomTypeCount}_{$roomTypeMaxUpdate}_{$roomTypeMaxId}_{$roomTypePriceSum}_"
                 . "rm_{$physicalCount}_{$physicalMaxUpdate}_"
-                . "sv_{$serviceCount}_{$serviceMaxUpdate}"
+                . "sv_{$serviceCount}_{$serviceMaxUpdate}_"
+                . "rv_{$reviewCount}_{$reviewMaxUpdate}"
             );
         } catch (Throwable $e) {
             return 'v_' . time();

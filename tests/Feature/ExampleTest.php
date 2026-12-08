@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Review;
 use App\Models\Room;
 use App\Models\RoomType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,5 +35,42 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
+    }
+
+    public function test_homepage_displays_real_review_count_and_average_rating_without_filters(): void
+    {
+        $roomType = RoomType::create([
+            'name' => 'La Casa Hanoi Hotel - Classic Garden View',
+            'category' => 'Cao cấp',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 1450000,
+            'capacity' => 2,
+            'rating' => 0,
+        ]);
+
+        Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '70001',
+            'floor' => 'Tầng 7',
+            'status' => 'Clean',
+        ]);
+
+        Review::create([
+            'room_type_id' => $roomType->id,
+            'guest_name' => 'leminhtung',
+            'rating' => 5,
+            'trip_type' => 'Cặp đôi',
+            'title' => 'sach se',
+            'comment' => 'phong dep',
+            'is_verified' => true,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('La Casa Hanoi Hotel - Classic Garden View');
+        $response->assertSee('5.0');
+        $response->assertSee('1 đánh giá');
+        $response->assertDontSee('0 đánh giá');
     }
 }

@@ -317,9 +317,10 @@ class HomeController extends Controller
             }
         }
 
-        // 4. Lấy danh sách phòng từ CSDL: hỗ trợ đầy đủ các phòng thêm bằng tay
+        // 4. Lấy danh sách phòng từ CSDL: giữ nguyên withCount/withAvg reviews cho cả trang chủ mặc định lẫn khi lọc
         if (!$request->hasAny(['keyword', 'location', 'category', 'price_min', 'price_max', 'capacity'])) {
-            $allRoomTypes = RoomType::with(['rooms', 'mediaFiles'])
+            $allRoomTypes = (clone $query)
+                ->with('mediaFiles')
                 ->orderBy('id', 'desc')
                 ->get()
                 ->unique('name')
