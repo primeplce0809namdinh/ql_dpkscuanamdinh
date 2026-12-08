@@ -15,6 +15,29 @@
         </div>
     </div>
 
+    <!-- Thanh nhắc mã giảm giá nổi bật -->
+    <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-amber-50 border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-start sm:items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-blue-900 text-amber-300 flex items-center justify-center text-base shrink-0 shadow-sm">
+                <i class="fa-solid fa-ticket"></i>
+            </span>
+            <div>
+                <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    Bạn đang có <span class="text-blue-700">3 mã ưu đãi thành viên</span> sẵn sàng áp dụng!
+                </div>
+                <div class="text-xs text-slate-600 mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span class="font-mono font-bold bg-white border border-blue-200 text-blue-900 px-2 py-0.5 rounded">SUMMER20 (-20%)</span>
+                    <span class="font-mono font-bold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded">EARLYBIRD (-15%)</span>
+                    <span class="font-mono font-bold bg-white border border-pink-200 text-pink-800 px-2 py-0.5 rounded">SWEETLOVE (-10% + Quà)</span>
+                </div>
+            </div>
+        </div>
+        <a href="{{ route('my.vouchers') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs transition shadow-sm shrink-0 self-start sm:self-center">
+            <span>Lấy mã &amp; Đặt phòng</span>
+            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+        </a>
+    </div>
+
         @if(isset($notifications) && $notifications->isNotEmpty())
             <div class="mb-6 space-y-3">
                 @foreach($notifications as $notif)

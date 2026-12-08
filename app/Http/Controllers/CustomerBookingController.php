@@ -7,6 +7,7 @@ use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Models\Reservation;
+use App\Models\RoomType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -305,6 +306,63 @@ class CustomerBookingController extends Controller
 
         return redirect()->route('my.refunds')
             ->with('success', 'Đã gửi yêu cầu hoàn tiền #' . $refund->id . ' cho đơn #' . $reservation->id . '. Lễ tân sẽ kiểm tra và phản hồi sớm nhất!');
+    }
+
+    /**
+     * Display the customer's available promo codes and eligible hotel rooms.
+     */
+    public function vouchers(): View
+    {
+        $user = auth()->user();
+        $loyalty = $user->getLoyaltyStats();
+        $roomTypes = RoomType::query()->orderBy('id')->get();
+
+        $catalog = [
+            [
+                'code' => 'SUMMER20',
+                'title' => 'Giảm 20% Toàn Bộ Kỳ Nghỉ Hè',
+                'badge' => '20% OFF',
+                'condition' => 'Áp dụng cho đơn từ 3 đêm lưu trú trở lên',
+                'perks' => 'Miễn phí cocktail chào mừng & buffet sáng hằng ngày',
+                'gradient' => 'from-blue-700 to-indigo-800',
+                'soft_bg' => 'bg-blue-50 border-blue-200',
+                'tag_cls' => 'bg-blue-100 text-blue-900',
+                'badge_cls' => 'text-blue-700 border-blue-200',
+            ],
+            [
+                'code' => 'EARLYBIRD',
+                'title' => 'Đặt Sớm Tiết Kiệm 15%',
+                'badge' => '15% OFF',
+                'condition' => 'Áp dụng cho mọi hạng phòng liên kết đặt sớm',
+                'perks' => 'Ưu tiên nhận phòng sớm & đưa đón sân bay tùy hạng',
+                'gradient' => 'from-emerald-600 to-teal-700',
+                'soft_bg' => 'bg-emerald-50 border-emerald-200',
+                'tag_cls' => 'bg-emerald-100 text-emerald-900',
+                'badge_cls' => 'text-emerald-700 border-emerald-200',
+            ],
+            [
+                'code' => 'SWEETLOVE',
+                'title' => 'Giảm 10% + Gói Lãng Mạn Cặp Đôi',
+                'badge' => '10% + QUÀ',
+                'condition' => 'Áp dụng tại các resort & hạng phòng cặp đôi',
+                'perks' => 'Tặng set trà chiều, setup hoa hồng & rượu vang chào mừng',
+                'gradient' => 'from-rose-600 to-pink-700',
+                'soft_bg' => 'bg-pink-50 border-pink-200',
+                'tag_cls' => 'bg-pink-100 text-pink-900',
+                'badge_cls' => 'text-pink-700 border-pink-200',
+            ],
+        ];
+
+        $vouchers = array_map(function (array $item) use ($roomTypes): array {
+            $item['rooms'] = $roomTypes
+                ->filter(fn (RoomType $roomType): bool => ($roomType->voucher['code'] ?? '') === $item['code'])
+                ->take(4)
+                ->values();
+
+            return $item;
+        }, $catalog);
+
+        return view('customer.vouchers', compact('vouchers', 'loyalty'));
     }
 
     /**

@@ -1483,7 +1483,7 @@
                                 <input type="text"
                                        id="promo_code_input"
                                        name="applied_voucher"
-                                       value="{{ old('applied_voucher', '') }}"
+                                       value="{{ old('applied_voucher', request('voucher', '')) }}"
                                        placeholder="Nhập mã (vd: EARLYBIRD)..."
                                        class="compact-input"
                                        style="flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;"

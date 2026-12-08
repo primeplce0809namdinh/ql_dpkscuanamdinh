@@ -448,9 +448,10 @@
                     <span class="mam-badge-new">Mới!</span>
                 </a>
 
-                <a href="{{ route('profile.edit') }}#promo-wallet" class="mam-menu-item">
-                    <span class="mam-menu-icon"><i class="fa-regular fa-envelope"></i></span>
+                <a href="{{ route('my.vouchers') }}" class="mam-menu-item {{ request()->routeIs('my.vouchers*') ? 'is-active' : '' }}">
+                    <span class="mam-menu-icon"><i class="fa-solid fa-ticket"></i></span>
                     <span class="mam-menu-label">Ưu đãi &amp; Mã giảm giá</span>
+                    <span class="mam-badge-new" style="background: #dbeafe; color: #1d4ed8;">3 Mã</span>
                 </a>
 
                 <a href="{{ route('profile.edit') }}#security-section" class="mam-menu-item">

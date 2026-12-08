@@ -229,4 +229,21 @@ class CustomerTransactionsRefundsTest extends TestCase
             'title' => 'YÊU CẦU HOÀN TIỀN ĐÃ ĐƯỢC DUYỆT!',
         ]);
     }
+
+    public function test_customer_vouchers_page_displays_promo_codes_and_links(): void
+    {
+        $customer = User::factory()->create([
+            'email' => 'voucher-user@example.com',
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $response = $this->actingAs($customer)->get(route('my.vouchers'));
+
+        $response->assertOk();
+        $response->assertSee('Ví Ưu Đãi & Mã Giảm Giá Thành Viên');
+        $response->assertSee('SUMMER20');
+        $response->assertSee('EARLYBIRD');
+        $response->assertSee('SWEETLOVE');
+        $response->assertSee('3 Mã');
+    }
 }

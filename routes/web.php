@@ -58,6 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-transactions', [CustomerBookingController::class, 'transactions'])->name('my.transactions');
     Route::get('/my-refunds', [CustomerBookingController::class, 'refunds'])->name('my.refunds');
     Route::post('/my-refunds', [CustomerBookingController::class, 'storeRefund'])->name('my.refunds.store');
+    Route::get('/my-vouchers', [CustomerBookingController::class, 'vouchers'])->name('my.vouchers');
 });
 
 // Trang dashboard cá nhân (Admin tự chuyển sang Hotel PMS Dashboard)

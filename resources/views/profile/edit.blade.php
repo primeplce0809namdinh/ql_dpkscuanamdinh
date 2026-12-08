@@ -200,9 +200,79 @@
                             <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 inline-flex items-center justify-center text-xs">
                                 <i class="fa-solid fa-compass"></i>
                             </span>
-                            <span>Tổng quan &amp; Tiện ích</span>
+                            <span>Tổng quan &amp; Ưu đãi nổi bật</span>
                         </h3>
                     </div>
+
+                    <!-- THẺ VÍ MÃ GIẢM GIÁ NỔI BẬT (ĐƯA LÊN ĐẦU ĐỂ KHÁCH DỄ NHÌN THẤY) -->
+                    <div id="promo-wallet" class="bg-white border-2 border-amber-300/80 rounded-2xl overflow-hidden shadow-md scroll-mt-6">
+                        <div class="bg-gradient-to-r from-[#0f2942] via-[#1e3a8a] to-[#0284c7] px-5 py-4 text-white flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 inline-flex items-center justify-center text-sm font-extrabold shadow-sm shrink-0">
+                                    <i class="fa-solid fa-ticket"></i>
+                                </span>
+                                <div>
+                                    <h4 class="font-extrabold text-sm text-white leading-tight">Ví Mã Giảm Giá Đề Xuất</h4>
+                                    <p class="text-[11px] text-blue-100 mt-0.5">Sao chép nhanh hoặc chọn phòng áp mã sẵn</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-slate-900 font-extrabold bg-amber-400 px-2.5 py-1 rounded-full shrink-0 shadow-sm">
+                                3 Mã Hot
+                            </span>
+                        </div>
+
+                        <div class="p-5 space-y-3">
+                            @php
+                                $profileVouchers = [
+                                    ['code' => 'SUMMER20', 'title' => 'Giảm 20% Toàn Bộ Kỳ Nghỉ Hè', 'desc' => 'Áp dụng đơn từ 3 đêm lưu trú', 'badge' => '20% OFF', 'box' => 'bg-blue-50/70 border-blue-200', 'tag' => 'bg-blue-100 text-blue-900', 'btn' => 'text-blue-700 border-blue-200 hover:bg-blue-600 hover:text-white'],
+                                    ['code' => 'EARLYBIRD', 'title' => 'Đặt Sớm Tiết Kiệm 15%', 'desc' => 'Áp dụng mọi hạng phòng đặt sớm', 'badge' => '15% OFF', 'box' => 'bg-emerald-50/70 border-emerald-200', 'tag' => 'bg-emerald-100 text-emerald-900', 'btn' => 'text-emerald-700 border-emerald-200 hover:bg-emerald-600 hover:text-white'],
+                                    ['code' => 'SWEETLOVE', 'title' => 'Giảm 10% + Gói Lãng Mạn Cặp Đôi', 'desc' => 'Tặng set trà chiều & setup phòng', 'badge' => '10% + QUÀ', 'box' => 'bg-pink-50/70 border-pink-200', 'tag' => 'bg-pink-100 text-pink-900', 'btn' => 'text-pink-700 border-pink-200 hover:bg-pink-600 hover:text-white'],
+                                ];
+                            @endphp
+                            @foreach($profileVouchers as $pv)
+                                <div class="p-3 border rounded-xl flex items-center justify-between gap-2.5 {{ $pv['box'] }}">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="font-mono font-extrabold text-xs px-2 py-0.5 rounded {{ $pv['tag'] }}">{{ $pv['code'] }}</span>
+                                            <span class="text-[11px] font-extrabold text-slate-700">{{ $pv['badge'] }}</span>
+                                        </div>
+                                        <div class="text-xs font-bold text-gray-900 mt-1">{{ $pv['title'] }}</div>
+                                        <div class="text-[11px] text-gray-500">{{ $pv['desc'] }}</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onclick="copyProfilePromo('{{ $pv['code'] }}', this)"
+                                        class="text-[11px] font-bold bg-white border px-2.5 py-1.5 rounded-lg transition shrink-0 shadow-sm {{ $pv['btn'] }}"
+                                        title="Sao chép mã {{ $pv['code'] }}"
+                                    >
+                                        <i class="fa-regular fa-copy mr-1"></i>Copy
+                                    </button>
+                                </div>
+                            @endforeach
+
+                            <a href="{{ route('my.vouchers') }}" class="mt-2 inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                                <span>Xem Ví Ưu Đãi &amp; Chọn Phòng Áp Mã Ngay</span>
+                                <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <script>
+                        function copyProfilePromo(code, button) {
+                            const showDone = function () {
+                                button.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Đã copy';
+                                setTimeout(function () {
+                                    button.innerHTML = '<i class="fa-regular fa-copy mr-1"></i>Copy';
+                                }, 1800);
+                            };
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(code).then(showDone).catch(showDone);
+                            } else {
+                                showDone();
+                            }
+                        }
+                    </script>
 
                     <!-- THẺ TÓM TẮT HỒ SƠ ĐỊNH DANH & THANH TOÁN -->
                     @php
@@ -306,53 +376,6 @@
                                 <i class="fa-solid fa-arrow-right text-[11px]"></i>
                             </a>
                         </div>
-                    </div>
-
-                    <!-- THẺ VÍ MÃ GIẢM GIÁ ĐỀ XUẤT -->
-                    <div id="promo-wallet" class="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm scroll-mt-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h4 class="font-bold text-gray-900 text-sm flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center text-xs">
-                                    <i class="fa-solid fa-ticket"></i>
-                                </span>
-                                <span>Mã Giảm Giá Đề Xuất Khi Đặt Phòng</span>
-                            </h4>
-                            <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full">Tự nhập khi đặt</span>
-                        </div>
-
-                        <div class="space-y-3">
-                            <div class="p-3 bg-blue-50/60 border border-blue-100 rounded-xl flex items-center justify-between">
-                                <div>
-                                    <span class="font-mono font-bold text-blue-900 text-xs bg-blue-100 px-2 py-0.5 rounded">SUMMER20</span>
-                                    <div class="text-xs font-semibold text-gray-800 mt-1">Giảm 20% Toàn Bộ Kỳ Nghỉ Hè</div>
-                                    <div class="text-[11px] text-gray-500">Áp dụng đơn từ 3 đêm lưu trú</div>
-                                </div>
-                                <span class="text-xs font-bold text-blue-700 bg-white border border-blue-200 px-2.5 py-1 rounded-md">20% OFF</span>
-                            </div>
-
-                            <div class="p-3 bg-pink-50/60 border border-pink-100 rounded-xl flex items-center justify-between">
-                                <div>
-                                    <span class="font-mono font-bold text-pink-900 text-xs bg-pink-100 px-2 py-0.5 rounded">SWEETLOVE</span>
-                                    <div class="text-xs font-semibold text-gray-800 mt-1">Giảm 10% + Gói Lãng Mạn Cặp Đôi</div>
-                                    <div class="text-[11px] text-gray-500">Tặng set trà chiều &amp; setup phòng</div>
-                                </div>
-                                <span class="text-xs font-bold text-pink-700 bg-white border border-pink-200 px-2.5 py-1 rounded-md">10% + QUÀ</span>
-                            </div>
-
-                            <div class="p-3 bg-emerald-50/60 border border-emerald-100 rounded-xl flex items-center justify-between">
-                                <div>
-                                    <span class="font-mono font-bold text-emerald-900 text-xs bg-emerald-100 px-2 py-0.5 rounded">EARLYBIRD</span>
-                                    <div class="text-xs font-semibold text-gray-800 mt-1">Đặt Sớm Tiết Kiệm 15%</div>
-                                    <div class="text-[11px] text-gray-500">Áp dụng mọi hạng phòng khách sạn</div>
-                                </div>
-                                <span class="text-xs font-bold text-emerald-700 bg-white border border-emerald-200 px-2.5 py-1 rounded-md">15% OFF</span>
-                            </div>
-                        </div>
-
-                        <a href="{{ route('home') }}#rooms-section" class="mt-4 inline-flex items-center justify-center gap-1.5 w-full text-center text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline">
-                            <span>Chọn phòng &amp; tự áp mã ngay</span>
-                            <i class="fa-solid fa-arrow-right text-[11px]"></i>
-                        </a>
                     </div>
 
                     <!-- THẺ TRỢ GIÚP & HỖ TRỢ 24/7 -->
