@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Schema;
     'bank_name',
     'bank_account_number',
     'bank_account_holder',
+    'wallet_balance',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -63,6 +64,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'date_of_birth' => 'date',
             'password' => 'hashed',
+            'wallet_balance' => 'float',
         ];
     }
 
@@ -82,7 +84,7 @@ class User extends Authenticatable
                 return;
             }
 
-            $allProfileColumns = array_merge(['avatar', 'google_id'], self::PROFILE_DETAIL_FIELDS);
+            $allProfileColumns = array_merge(['avatar', 'google_id', 'wallet_balance'], self::PROFILE_DETAIL_FIELDS);
             $missingColumns = array_filter(
                 $allProfileColumns,
                 static fn (string $column): bool => ! Schema::hasColumn('users', $column)
@@ -98,6 +100,9 @@ class User extends Authenticatable
                 }
                 if (in_array('google_id', $missingColumns, true)) {
                     $table->string('google_id', 100)->nullable()->after('email');
+                }
+                if (in_array('wallet_balance', $missingColumns, true)) {
+                    $table->decimal('wallet_balance', 15, 2)->default(0)->after('email');
                 }
                 if (in_array('phone', $missingColumns, true)) {
                     $table->string('phone', 20)->nullable()->after('email');
@@ -301,6 +306,7 @@ class User extends Authenticatable
         $this->cachedLoyaltyStats = array_merge([
             'bookings' => $bookings,
             'points' => $points,
+            'wallet_balance' => (float) ($this->wallet_balance ?? 0),
         ], $tier);
 
         return $this->cachedLoyaltyStats;

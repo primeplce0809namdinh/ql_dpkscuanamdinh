@@ -195,23 +195,101 @@
         gap: 8px;
     }
 
-    .mam-tier-badge-row {
+    .mam-tier-profile-row {
         display: flex;
         align-items: center;
-        gap: 7px;
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.95);
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .mam-tier-avatar {
+        width: 46px;
+        height: 46px;
+        border-radius: 9999px;
+        object-fit: cover;
+        border: 2px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+        background: rgba(15, 23, 42, 0.35);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .mam-tier-meta {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .mam-tier-username {
+        font-size: 16px;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 2px;
+        line-height: 1.25;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .mam-tier-phone {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.9);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 4px;
         font-weight: 500;
     }
 
+    .mam-tier-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.96);
+        font-weight: 500;
+    }
+
+    .mam-tier-balance-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 11px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .mam-tier-balance-label {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.85);
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .mam-tier-balance-amount {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fde68a;
+        letter-spacing: 0.2px;
+    }
+
     .mam-tier-medal {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
         border-radius: 9999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 11px;
+        font-size: 10px;
         flex-shrink: 0;
     }
 
@@ -394,15 +472,37 @@
         <div class="mam-panel mam-panel--sidebar">
     @endif
             <a href="{{ route('profile.edit') }}#member-tier" class="mam-tier-header" style="background: {{ $loyalty['banner_gradient'] }};">
-                <div class="mam-tier-username">
-                    <span>{{ $user->name }}</span>
+                <div class="mam-tier-profile-row">
+                    @if($user->avatar_url)
+                        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="mam-tier-avatar">
+                    @else
+                        <span class="mam-tier-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                    @endif
+
+                    <div class="mam-tier-meta">
+                        <div class="mam-tier-username">
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $user->name }}</span>
+                            <i class="fa-solid fa-chevron-right" style="font-size: 11px; opacity: 0.9; flex-shrink: 0;"></i>
+                        </div>
+                        <div class="mam-tier-phone">
+                            <i class="fa-solid fa-phone" style="font-size: 10.5px;"></i>
+                            <span>{{ $user->phone ?: 'Chưa cập nhật SĐT' }}</span>
+                        </div>
+                        <div class="mam-tier-badge-row">
+                            <span class="mam-tier-medal" style="background: {{ $loyalty['medal_bg'] }}; color: {{ $loyalty['badge_accent'] }};">
+                                <i class="fa-solid fa-medal"></i>
+                            </span>
+                            <span><strong>{{ $loyalty['priority_label'] }}</strong></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="mam-tier-badge-row">
-                    <span class="mam-tier-medal" style="background: {{ $loyalty['medal_bg'] }}; color: {{ $loyalty['badge_accent'] }};">
-                        <i class="fa-solid fa-medal"></i>
+
+                <div class="mam-tier-balance-box">
+                    <span class="mam-tier-balance-label">
+                        <i class="fa-solid fa-wallet" style="color: #fde68a;"></i>
+                        <span>Số dư ví:</span>
                     </span>
-                    <span><strong>{{ $loyalty['priority_label'] }}</strong></span>
-                    <i class="fa-solid fa-chevron-right" style="font-size: 11px; opacity: 0.9;"></i>
+                    <span class="mam-tier-balance-amount">{{ number_format((float) ($user->wallet_balance ?? 0), 0, ',', '.') }}đ</span>
                 </div>
             </a>
 

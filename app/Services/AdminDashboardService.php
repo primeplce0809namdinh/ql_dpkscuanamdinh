@@ -990,6 +990,7 @@ class AdminDashboardService
                     'phone' => $member->phone,
                     'bookings' => $loyalty['bookings'],
                     'points' => $loyalty['points'],
+                    'wallet_balance' => (float) ($member->wallet_balance ?? 0),
                     'tier_name' => $loyalty['tier_name'],
                     'priority_label' => $loyalty['priority_label'],
                     'has_bank' => ! empty($member->bank_name) && ! empty($member->bank_account_number),

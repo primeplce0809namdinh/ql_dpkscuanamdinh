@@ -41,6 +41,9 @@
                             <span class="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-200 border border-amber-300/40 text-xs font-bold px-2.5 py-0.5 rounded-full">
                                 <i class="fa-solid fa-coins text-[11px] text-amber-300"></i> {{ number_format($loyalty['points']) }} Điểm thưởng
                             </span>
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-400/20 text-emerald-100 border border-emerald-300/40 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                                <i class="fa-solid fa-wallet text-[11px] text-emerald-300"></i> Số dư: {{ number_format((float) ($user->wallet_balance ?? 0), 0, ',', '.') }}đ
+                            </span>
                             <span class="inline-flex items-center gap-1.5 text-xs text-blue-100">
                                 <i class="fa-solid fa-envelope text-sky-300"></i>
                                 <strong class="text-white">{{ $user->email }}</strong>

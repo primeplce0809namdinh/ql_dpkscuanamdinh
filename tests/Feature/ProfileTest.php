@@ -13,13 +13,21 @@ class ProfileTest extends TestCase
 
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'name' => 'Nguyễn Minh Hoàng',
+            'phone' => '0912345678',
+            'wallet_balance' => 500000,
+        ]);
 
         $response = $this
             ->actingAs($user)
             ->get('/profile');
 
         $response->assertOk();
+        $response->assertSee('Nguyễn Minh Hoàng');
+        $response->assertSee('0912345678');
+        $response->assertSee('500.000đ');
+        $response->assertSee('Số dư ví:');
         $response->assertSee('Thành viên Đồng Priority');
         $response->assertSee('0 Điểm');
         $response->assertSee('Thẻ & Ngân hàng của tôi');

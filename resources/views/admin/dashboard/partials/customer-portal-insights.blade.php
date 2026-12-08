@@ -168,6 +168,7 @@
                         </div>
                         <div class="text-right shrink-0">
                             <div class="font-extrabold text-amber-600">{{ number_format($member['points']) }} Điểm</div>
+                            <div class="text-[10px] text-emerald-600 font-bold">Số dư: {{ number_format((float) ($member['wallet_balance'] ?? 0), 0, ',', '.') }}đ</div>
                             <div class="text-[10px] text-slate-400">{{ $member['bookings'] }} đơn</div>
                         </div>
                     </div>
