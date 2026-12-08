@@ -74,5 +74,9 @@ class ExampleTest extends TestCase
         $response->assertDontSee('0 đánh giá');
         $response->assertSee('XEM THÊM PHÒNG');
         $response->assertSee('btn-liquid-more-rooms', false);
+        $response->assertSee('html.ks3m-site-dark .agoda-search-card', false);
+        $response->assertSee('html.ks3m-site-dark .top-destinations-section', false);
+        $response->assertSee('html.ks3m-site-dark #explore-section', false);
+        $response->assertSee('html.ks3m-site-dark .offer-card', false);
     }
 }

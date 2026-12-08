@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Khách sạn 3 miền - Đặt phòng Khách sạn & Nghỉ dưỡng Cao cấp</title>
+    <script>
+        try {
+            if (localStorage.getItem('ql_dpks_cards_theme') === 'dark') {
+                document.documentElement.classList.add('ks3m-site-dark');
+            }
+        } catch (e) {}
+    </script>
     <!-- Google Fonts: Playfair Display & Montserrat -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1409,6 +1416,277 @@
             background: rgba(59, 130, 246, 0.24) !important;
             color: #bae6fd !important;
             border-color: rgba(147, 197, 253, 0.35) !important;
+        }
+
+        /* -------------------------------------------------------------
+           ĐỒNG BỘ CHẾ ĐỘ NỀN TỐI TOÀN TRANG CHỦ (html.ks3m-site-dark)
+        ------------------------------------------------------------- */
+        body,
+        .agoda-tab-btn,
+        .agoda-search-card,
+        .agoda-search-bar,
+        .agoda-input-box,
+        .top-destinations-section,
+        .destination-card,
+        #explore-section,
+        .pillar-item,
+        .offer-card,
+        .section-title,
+        .section-desc {
+            transition: background-color 0.35s ease, background 0.35s ease, border-color 0.35s ease, color 0.3s ease, box-shadow 0.35s ease;
+        }
+
+        html.ks3m-site-dark body {
+            background-color: #070f1f !important;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(30, 58, 138, 0.42) 0px, transparent 55%),
+                radial-gradient(at 85% 80%, rgba(37, 99, 235, 0.16) 0px, transparent 60%),
+                linear-gradient(180deg,
+                    rgba(7, 15, 31, 0.72) 0%,
+                    rgba(11, 26, 48, 0.84) 32%,
+                    rgba(10, 20, 40, 0.94) 68%,
+                    rgba(7, 13, 27, 0.98) 100%
+                ),
+                url('/images/home-navy-white-bg.jpg') !important;
+            color: #e2e8f0 !important;
+        }
+
+        /* Thanh tìm kiếm & Tabs nổi */
+        html.ks3m-site-dark .agoda-tab-btn {
+            background: rgba(15, 23, 42, 0.82) !important;
+            border-color: rgba(255, 255, 255, 0.18) !important;
+            color: #e2e8f0 !important;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35) !important;
+        }
+        html.ks3m-site-dark .agoda-tab-btn:hover,
+        html.ks3m-site-dark .agoda-tab-btn.active {
+            background: rgba(30, 58, 138, 0.92) !important;
+            color: #ffffff !important;
+            border-color: rgba(96, 165, 250, 0.75) !important;
+            box-shadow: 0 10px 26px rgba(37, 99, 235, 0.35) !important;
+        }
+
+        html.ks3m-site-dark .agoda-search-card {
+            background: rgba(15, 23, 42, 0.88) !important;
+            backdrop-filter: blur(22px) !important;
+            -webkit-backdrop-filter: blur(22px) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55) !important;
+        }
+        html.ks3m-site-dark .agoda-search-bar {
+            background: transparent !important;
+        }
+        html.ks3m-site-dark .agoda-input-box {
+            background: rgba(30, 41, 59, 0.75) !important;
+            border-color: rgba(148, 163, 184, 0.22) !important;
+        }
+        html.ks3m-site-dark .agoda-input-box:hover {
+            background: rgba(30, 41, 59, 0.95) !important;
+            border-color: rgba(96, 165, 250, 0.45) !important;
+        }
+        html.ks3m-site-dark .agoda-input-box:focus-within {
+            background: rgba(30, 41, 59, 0.98) !important;
+            border-color: #60a5fa !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+        }
+        html.ks3m-site-dark .agoda-label {
+            color: #93c5fd !important;
+        }
+        html.ks3m-site-dark .agoda-label svg,
+        html.ks3m-site-dark .custom-select-btn svg {
+            stroke: #93c5fd !important;
+        }
+        html.ks3m-site-dark .agoda-field-input,
+        html.ks3m-site-dark .agoda-field-select,
+        html.ks3m-site-dark .custom-select-val {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .agoda-field-input::placeholder {
+            color: #94a3b8 !important;
+        }
+        html.ks3m-site-dark #night_count_badge {
+            background: rgba(30, 58, 138, 0.55) !important;
+            color: #bfdbfe !important;
+            border-color: rgba(96, 165, 250, 0.4) !important;
+        }
+        html.ks3m-site-dark .agoda-input-box span[style*="color: #cbd5e1"] {
+            color: rgba(148, 163, 184, 0.35) !important;
+        }
+        html.ks3m-site-dark .custom-dropdown-menu {
+            background: #0f172a !important;
+            border-color: rgba(148, 163, 184, 0.28) !important;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65) !important;
+        }
+        html.ks3m-site-dark .custom-dropdown-item {
+            color: #cbd5e1 !important;
+        }
+        html.ks3m-site-dark .custom-dropdown-item:hover {
+            background: rgba(51, 65, 85, 0.75) !important;
+            color: #ffffff !important;
+        }
+        html.ks3m-site-dark .custom-dropdown-item.active {
+            background: rgba(37, 99, 235, 0.32) !important;
+            color: #93c5fd !important;
+        }
+        html.ks3m-site-dark .btn-agoda-search {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+            box-shadow: 0 8px 22px rgba(37, 99, 235, 0.4) !important;
+        }
+        html.ks3m-site-dark .btn-agoda-search:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+            box-shadow: 0 10px 28px rgba(59, 130, 246, 0.52) !important;
+        }
+        html.ks3m-site-dark .agoda-bottom-row {
+            border-top-color: rgba(148, 163, 184, 0.22) !important;
+        }
+        html.ks3m-site-dark .agoda-trending-label {
+            color: #94a3b8 !important;
+        }
+        html.ks3m-site-dark .agoda-chip {
+            background: rgba(30, 41, 59, 0.85) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(148, 163, 184, 0.25) !important;
+        }
+        html.ks3m-site-dark .agoda-chip:hover {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border-color: #3b82f6 !important;
+        }
+        html.ks3m-site-dark .agoda-filter-extra span[style*="color: #16a34a"] {
+            color: #34d399 !important;
+        }
+
+        /* Khối Các Điểm Đến Hàng Đầu Việt Nam */
+        html.ks3m-site-dark .top-destinations-section {
+            background: rgba(15, 23, 42, 0.84) !important;
+            backdrop-filter: blur(24px) !important;
+            -webkit-backdrop-filter: blur(24px) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45) !important;
+        }
+        html.ks3m-site-dark .top-destinations-section span[style*="color: #d97706"] {
+            color: #fbbf24 !important;
+        }
+        html.ks3m-site-dark .top-destinations-section h2 {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .top-destinations-section > p {
+            color: #cbd5e1 !important;
+        }
+        html.ks3m-site-dark .top-destinations-section a[href="#rooms-section"] {
+            background: rgba(59, 130, 246, 0.18) !important;
+            color: #93c5fd !important;
+            border: 1px solid rgba(96, 165, 250, 0.35) !important;
+        }
+        html.ks3m-site-dark .top-destinations-section a[href="#rooms-section"]:hover {
+            background: rgba(59, 130, 246, 0.32) !important;
+            color: #ffffff !important;
+        }
+        html.ks3m-site-dark .destination-card {
+            background: rgba(30, 41, 59, 0.78) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38) !important;
+        }
+        html.ks3m-site-dark .destination-card:hover {
+            background: rgba(30, 41, 59, 0.95) !important;
+            border-color: rgba(96, 165, 250, 0.65) !important;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52), 0 0 22px rgba(59, 130, 246, 0.22) !important;
+        }
+        html.ks3m-site-dark .dest-name {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .dest-count {
+            color: #94a3b8 !important;
+        }
+
+        /* Khối Khám Phá Kỳ Nghỉ 3 Miền & Tiêu đề các Section */
+        html.ks3m-site-dark #explore-section {
+            background: rgba(15, 23, 42, 0.84) !important;
+            backdrop-filter: blur(24px) !important;
+            -webkit-backdrop-filter: blur(24px) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45) !important;
+        }
+        html.ks3m-site-dark .section-tag {
+            color: #fbbf24 !important;
+        }
+        html.ks3m-site-dark .section-title {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .section-desc {
+            color: #cbd5e1 !important;
+        }
+        html.ks3m-site-dark .pillar-item {
+            background: rgba(30, 41, 59, 0.78) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+        }
+        html.ks3m-site-dark .pillar-item:hover {
+            border-color: rgba(96, 165, 250, 0.6) !important;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48) !important;
+        }
+        html.ks3m-site-dark .pillar-icon {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(30, 58, 138, 0.45) 100%) !important;
+            color: #93c5fd !important;
+            border-color: rgba(96, 165, 250, 0.35) !important;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
+        }
+        html.ks3m-site-dark .pillar-name {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .pillar-desc {
+            color: #94a3b8 !important;
+        }
+
+        /* Khối Ưu đãi Độc quyền & Banner kết quả tìm kiếm */
+        html.ks3m-site-dark .offer-card {
+            background: rgba(15, 23, 42, 0.86) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+        }
+        html.ks3m-site-dark .offer-card:hover {
+            border-color: rgba(96, 165, 250, 0.7) !important;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), 0 0 22px rgba(59, 130, 246, 0.22) !important;
+        }
+        html.ks3m-site-dark .offer-title {
+            color: #f8fafc !important;
+        }
+        html.ks3m-site-dark .offer-desc {
+            color: #cbd5e1 !important;
+        }
+        html.ks3m-site-dark .offer-footer {
+            border-top-color: rgba(148, 163, 184, 0.2) !important;
+        }
+        html.ks3m-site-dark .offer-code {
+            background: rgba(245, 158, 11, 0.16) !important;
+            color: #fcd34d !important;
+            border-color: rgba(251, 191, 36, 0.5) !important;
+        }
+        html.ks3m-site-dark .offer-code[style*="9d174d"] {
+            background: rgba(236, 72, 153, 0.16) !important;
+            color: #f9a8d4 !important;
+            border-color: rgba(244, 114, 182, 0.5) !important;
+        }
+        html.ks3m-site-dark .offer-code[style*="065f46"] {
+            background: rgba(16, 185, 129, 0.16) !important;
+            color: #6ee7b7 !important;
+            border-color: rgba(52, 211, 153, 0.5) !important;
+        }
+        html.ks3m-site-dark .btn-apply-offer {
+            color: #60a5fa !important;
+        }
+        html.ks3m-site-dark .btn-apply-offer:hover {
+            color: #93c5fd !important;
+        }
+        html.ks3m-site-dark .rooms-section > div[style*="background: #eff6ff"] {
+            background: rgba(30, 58, 138, 0.32) !important;
+            border-color: rgba(96, 165, 250, 0.45) !important;
+        }
+        html.ks3m-site-dark .rooms-section > div[style*="background: #eff6ff"] div[style*="color: #1e3a8a"] {
+            color: #bfdbfe !important;
+        }
+        html.ks3m-site-dark .rooms-section > div[style*="background: #eff6ff"] div[style*="color: #475569"] {
+            color: #cbd5e1 !important;
         }
 
         /* -------------------------------------------------------------
