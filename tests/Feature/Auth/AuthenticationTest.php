@@ -27,7 +27,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('home', absolute: false));
+        $response->assertRedirect(route('profile.edit', absolute: false));
     }
 
     public function test_admins_are_redirected_to_admin_dashboard_upon_login(): void

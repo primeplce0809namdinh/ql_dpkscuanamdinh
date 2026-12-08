@@ -110,6 +110,13 @@ class AdminDashboardPmsTest extends TestCase
         $response->assertSee('pmsBookingStatusChart', false);
         $response->assertSee('pmsBookingSourceChart', false);
         $this->assertSame('Clean', $roomClean->status);
+
+        $this->actingAs($admin)
+            ->get(route('admin.booking-calendar.index'))
+            ->assertOk()
+            ->assertSee('Lịch Đặt Phòng Theo Thời Gian (Gantt Calendar)')
+            ->assertSee('Phòng 102')
+            ->assertSee('Trần Văn Nam');
     }
 
     public function test_pms_dashboard_supports_period_filters_search_and_csv_export(): void
@@ -202,5 +209,11 @@ class AdminDashboardPmsTest extends TestCase
             ->get(route('admin.activities.index'))
             ->assertOk()
             ->assertSee('Nhật Ký Hoạt Động Hệ Thống');
+
+        $this->actingAs($admin)
+            ->get(route('admin.booking-calendar.index'))
+            ->assertOk()
+            ->assertSee('Lịch Đặt Phòng Theo Thời Gian (Gantt Calendar)')
+            ->assertSee('Phòng 201');
     }
 }

@@ -110,6 +110,16 @@ class DashboardController extends Controller
     }
 
     /**
+     * Dedicated Gantt-style Room Booking Calendar page.
+     */
+    public function bookingCalendar(Request $request, AdminDashboardService $dashboardService): View
+    {
+        $data = $dashboardService->getBookingCalendarData($request);
+
+        return view('admin.pms.booking-calendar', $data);
+    }
+
+    /**
      * Export filtered bookings and financial summary as UTF-8 CSV for Excel.
      */
     public function exportCsv(Request $request, AdminDashboardService $dashboardService): StreamedResponse

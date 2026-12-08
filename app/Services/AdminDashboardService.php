@@ -1159,6 +1159,213 @@ class AdminDashboardService
     }
 
     /**
+     * Build Gantt-style booking calendar data (rooms x dates) from live DB records.
+     *
+     * @return array<string, mixed>
+     */
+    public function getBookingCalendarData(Request $request): array
+    {
+        $tz = 'Asia/Ho_Chi_Minh';
+        $today = Carbon::now($tz)->startOfDay();
+
+        $daysCount = (int) $request->input('days', 14);
+        if (! in_array($daysCount, [7, 14, 30], true)) {
+            $daysCount = 14;
+        }
+
+        try {
+            $startDate = $request->filled('start_date')
+                ? Carbon::parse((string) $request->input('start_date'), $tz)->startOfDay()
+                : $today->copy();
+        } catch (\Throwable $e) {
+            $startDate = $today->copy();
+        }
+
+        $endDate = $startDate->copy()->addDays($daysCount - 1)->endOfDay();
+
+        $weekdayLabels = [
+            0 => 'CN',
+            1 => 'T2',
+            2 => 'T3',
+            3 => 'T4',
+            4 => 'T5',
+            5 => 'T6',
+            6 => 'T7',
+        ];
+
+        $calendarDays = [];
+        for ($i = 0; $i < $daysCount; $i++) {
+            $day = $startDate->copy()->addDays($i);
+            $calendarDays[] = [
+                'date' => $day->format('Y-m-d'),
+                'day_num' => $day->format('d'),
+                'month_num' => $day->format('m'),
+                'weekday' => $weekdayLabels[$day->dayOfWeek] ?? '',
+                'is_today' => $day->isSameDay($today),
+                'is_weekend' => $day->isWeekend(),
+            ];
+        }
+
+        $roomTypeId = $request->filled('room_type_id') ? (int) $request->input('room_type_id') : null;
+        $floorFilter = trim((string) $request->input('floor', ''));
+        $search = trim((string) $request->input('search', ''));
+
+        $roomsQuery = Room::with(['roomType'])->orderBy('room_number');
+
+        if ($roomTypeId) {
+            $roomsQuery->where('room_type_id', $roomTypeId);
+        }
+
+        if ($floorFilter !== '') {
+            $roomsQuery->where('floor', $floorFilter);
+        }
+
+        if ($search !== '') {
+            $numeric = ltrim($search, '#');
+            $roomsQuery->where(function (Builder $q) use ($search, $numeric, $startDate, $endDate): void {
+                $q->where('room_number', 'like', "%{$search}%")
+                    ->orWhereHas('roomType', fn (Builder $rt) => $rt->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('reservationRooms', function (Builder $rr) use ($search, $numeric, $startDate, $endDate): void {
+                        $rr->where('check_in_date', '<=', $endDate)
+                            ->where('check_out_date', '>=', $startDate)
+                            ->whereHas('reservation', function (Builder $res) use ($search, $numeric): void {
+                                $res->whereNotIn('status', ['Canceled', 'No-show'])
+                                    ->where(function (Builder $inner) use ($search, $numeric): void {
+                                        if (is_numeric($numeric)) {
+                                            $inner->orWhere('id', (int) $numeric);
+                                        }
+                                        $inner->orWhereHas('guest', function (Builder $g) use ($search): void {
+                                            $g->where('name', 'like', "%{$search}%")
+                                                ->orWhere('phone', 'like', "%{$search}%");
+                                        });
+                                    });
+                            });
+                    });
+            });
+        }
+
+        $roomsPaginator = $roomsQuery->paginate(25)->withQueryString();
+        $pageRoomIds = $roomsPaginator->getCollection()->pluck('id')->all();
+
+        $linksByRoom = empty($pageRoomIds)
+            ? collect()
+            : ReservationRoom::with(['reservation.guest', 'reservation.invoices'])
+                ->whereIn('room_id', $pageRoomIds)
+                ->whereHas('reservation', fn (Builder $q) => $q->whereNotIn('status', ['Canceled', 'No-show']))
+                ->where('check_in_date', '<=', $endDate)
+                ->where('check_out_date', '>=', $startDate)
+                ->orderBy('check_in_date')
+                ->get()
+                ->groupBy('room_id');
+
+        $roomRows = $roomsPaginator->getCollection()->map(function (Room $room) use ($linksByRoom, $startDate, $daysCount, $tz): array {
+            $links = $linksByRoom->get($room->id, collect());
+            $laneEnds = [];
+            $bars = [];
+
+            foreach ($links as $link) {
+                $res = $link->reservation;
+                if (! $res || ! $link->check_in_date || ! $link->check_out_date) {
+                    continue;
+                }
+
+                $inDay = Carbon::parse($link->check_in_date)->timezone($tz)->startOfDay();
+                $outDay = Carbon::parse($link->check_out_date)->timezone($tz)->startOfDay();
+
+                $rawStartCol = (int) $startDate->diffInDays($inDay, false);
+                $rawEndColExclusive = (int) $startDate->diffInDays($outDay, false);
+
+                if ($rawEndColExclusive <= $rawStartCol) {
+                    $rawEndColExclusive = $rawStartCol + 1;
+                }
+
+                $clampedStart = max(0, $rawStartCol);
+                $clampedEnd = min($daysCount, $rawEndColExclusive);
+                $spanCols = max(1, $clampedEnd - $clampedStart);
+
+                if ($clampedStart >= $daysCount) {
+                    continue;
+                }
+
+                $assignedLane = 0;
+                while (isset($laneEnds[$assignedLane]) && $laneEnds[$assignedLane] > $clampedStart) {
+                    $assignedLane++;
+                }
+                $laneEnds[$assignedLane] = $clampedStart + $spanCols;
+
+                $bars[] = [
+                    'reservation_id' => $res->id,
+                    'guest_name' => $res->guest?->name ?? 'Khách lẻ',
+                    'guest_phone' => $res->guest?->phone ?? '',
+                    'status' => $res->status,
+                    'start_col' => $clampedStart,
+                    'span_cols' => $spanCols,
+                    'lane' => $assignedLane,
+                    'clipped_left' => $rawStartCol < 0,
+                    'clipped_right' => $rawEndColExclusive > $daysCount,
+                    'check_in_label' => Carbon::parse($link->check_in_date)->timezone($tz)->format('H:i d/m'),
+                    'check_out_label' => Carbon::parse($link->check_out_date)->timezone($tz)->format('H:i d/m'),
+                    'url' => route('admin.reservations.show', $res->id),
+                ];
+            }
+
+            $laneCount = max(1, count($laneEnds));
+
+            return [
+                'id' => $room->id,
+                'room_number' => $room->room_number,
+                'floor' => $room->floor ?: 'Tầng 1',
+                'status' => $room->status,
+                'room_type_name' => $room->roomType?->name ?? 'Chưa phân loại',
+                'bars' => $bars,
+                'lane_count' => $laneCount,
+            ];
+        });
+
+        $overlappingLinksQuery = ReservationRoom::query()
+            ->whereHas('reservation', fn (Builder $q) => $q->whereNotIn('status', ['Canceled', 'No-show']))
+            ->where('check_in_date', '<=', $endDate)
+            ->where('check_out_date', '>=', $startDate);
+
+        $summary = [
+            'total_filtered_rooms' => $roomsPaginator->total(),
+            'booked_rooms_in_window' => (clone $overlappingLinksQuery)->distinct('room_id')->count('room_id'),
+            'active_bookings_in_window' => (clone $overlappingLinksQuery)->distinct('reservation_id')->count('reservation_id'),
+            'check_ins_in_window' => Reservation::whereNotIn('status', ['Canceled', 'No-show'])
+                ->whereBetween('check_in_expected', [$startDate, $endDate])
+                ->count(),
+            'check_outs_in_window' => Reservation::whereNotIn('status', ['Canceled', 'No-show'])
+                ->whereBetween('check_out_expected', [$startDate, $endDate])
+                ->count(),
+        ];
+
+        $roomTypes = RoomType::orderBy('name')->get(['id', 'name']);
+        $floors = Room::query()->whereNotNull('floor')->distinct()->orderBy('floor')->pluck('floor');
+
+        return [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'daysCount' => $daysCount,
+            'calendarDays' => $calendarDays,
+            'roomsPaginator' => $roomsPaginator,
+            'roomRows' => $roomRows,
+            'summary' => $summary,
+            'roomTypes' => $roomTypes,
+            'floors' => $floors,
+            'filters' => [
+                'room_type_id' => $roomTypeId,
+                'floor' => $floorFilter,
+                'search' => $search,
+                'start_date' => $startDate->format('Y-m-d'),
+                'days' => $daysCount,
+            ],
+            'prevStartDate' => $startDate->copy()->subDays($daysCount)->format('Y-m-d'),
+            'nextStartDate' => $startDate->copy()->addDays($daysCount)->format('Y-m-d'),
+            'todayDate' => $today->format('Y-m-d'),
+        ];
+    }
+
+    /**
      * Compute percentage change vs previous period.
      */
     private function computeDeltaPercent(float|int $current, float|int $previous): ?float

@@ -82,11 +82,11 @@ class ImportCrawledRooms extends Command
 
         if ($clean) {
             $this->warn('Đang làm sạch dữ liệu phòng cũ...');
-            DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
+            Schema::disableForeignKeyConstraints();
             ReservationRoom::truncate();
             Room::truncate();
             RoomType::truncate();
-            DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
+            Schema::enableForeignKeyConstraints();
             $this->info('Đã xóa sạch dữ liệu phòng cũ thành công.');
         }
 

@@ -28,7 +28,7 @@ class PromoCodeBookingTest extends TestCase
             'room_type_id' => $roomType->id,
             'room_number' => '101',
             'floor' => 'Tầng 1',
-            'status' => 'Available',
+            'status' => 'Clean',
         ]);
 
         $response = $this->actingAs($user)->get(route('rooms.show', $roomType->id));
@@ -103,7 +103,7 @@ class PromoCodeBookingTest extends TestCase
             'room_type_id' => $roomType->id,
             'room_number' => '201',
             'floor' => 'Tầng 2',
-            'status' => 'Available',
+            'status' => 'Clean',
         ]);
 
         $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
@@ -144,7 +144,7 @@ class PromoCodeBookingTest extends TestCase
             'room_type_id' => $roomType->id,
             'room_number' => '102',
             'floor' => 'Tầng 1',
-            'status' => 'Available',
+            'status' => 'Clean',
         ]);
 
         $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
@@ -181,7 +181,7 @@ class PromoCodeBookingTest extends TestCase
             'room_type_id' => $roomType->id,
             'room_number' => '301',
             'floor' => 'Tầng 3',
-            'status' => 'Available',
+            'status' => 'Clean',
         ]);
 
         $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [

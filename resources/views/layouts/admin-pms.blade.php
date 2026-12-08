@@ -334,13 +334,10 @@
                             <i data-lucide="user-check" class="w-4 h-4 text-teal-300 shrink-0"></i>
                             <span class="sidebar-text truncate">Quản lý khách lưu trú</span>
                         </a>
-                        <div class="sidebar-item flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-slate-500 cursor-not-allowed select-none" title="Module lịch Gantt đang phát triển">
-                            <span class="flex items-center gap-3 min-w-0">
-                                <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
-                                <span class="sidebar-text truncate">Lịch đặt phòng</span>
-                            </span>
-                            <span class="sidebar-badge text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Sắp có</span>
-                        </div>
+                        <a href="{{ route('admin.booking-calendar.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-xl font-medium transition {{ request()->routeIs('admin.booking-calendar.*') ? 'bg-blue-600/80 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}" title="Lịch đặt phòng (Gantt Calendar)">
+                            <i data-lucide="calendar-range" class="w-4 h-4 text-violet-300 shrink-0"></i>
+                            <span class="sidebar-text truncate">Lịch đặt phòng</span>
+                        </a>
                     </div>
                 </div>
 
@@ -398,13 +395,6 @@
                                 <span class="sidebar-badge text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900">{{ $pendingRefundBadge }}</span>
                             @endif
                         </a>
-                        <div class="sidebar-item flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-slate-500 cursor-not-allowed select-none" title="Module chi phí chưa kích hoạt bảng dữ liệu">
-                            <span class="flex items-center gap-3 min-w-0">
-                                <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
-                                <span class="sidebar-text truncate">Chi phí vận hành</span>
-                            </span>
-                            <span class="sidebar-badge text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Sắp có</span>
-                        </div>
                     </div>
                 </div>
 

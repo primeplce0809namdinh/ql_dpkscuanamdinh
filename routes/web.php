@@ -86,6 +86,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/dashboard/export', [AdminDashboardController::class, 'exportCsv'])->name('dashboard.export');
     Route::get('/check-in-out', [AdminDashboardController::class, 'checkInOut'])->name('checkin-out.index');
     Route::get('/staying-guests', [AdminDashboardController::class, 'stayingGuests'])->name('staying-guests.index');
+    Route::get('/booking-calendar', [AdminDashboardController::class, 'bookingCalendar'])->name('booking-calendar.index');
     Route::get('/room-status', [AdminDashboardController::class, 'roomStatus'])->name('room-status.index');
     Route::get('/services-invoices', [AdminDashboardController::class, 'servicesInvoices'])->name('services-invoices.index');
     Route::post('/services-invoices/services', [AdminDashboardController::class, 'storeService'])->name('services-invoices.services.store');
