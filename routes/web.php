@@ -42,6 +42,7 @@ Route::get('/rooms/{id}', [HomeController::class, 'show'])->name('rooms.show');
 Route::post('/rooms/{id}/book', [BookingController::class, 'store'])->middleware('auth')->name('rooms.book');
 Route::post('/promo-codes/validate', [BookingController::class, 'validatePromoCode'])->name('promo-codes.validate');
 Route::post('/rooms/{id}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+Route::post('/reviews/{id}/helpful', [ReviewController::class, 'toggleHelpful'])->name('reviews.helpful')->whereNumber('id');
 
 Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot');
 Route::post('/chatbot/send', [ChatbotController::class, 'send'])

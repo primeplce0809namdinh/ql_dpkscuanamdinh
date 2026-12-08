@@ -1239,10 +1239,14 @@
 
                                 <p style="font-size: 13px; color: #475569; margin: 0 0 10px 0; line-height: 1.6;">{{ $rev->comment }}</p>
 
+                                @php
+                                    $likedReviewIds = array_map('intval', (array) session('liked_review_ids', []));
+                                    $isHelpfulLiked = in_array((int) $rev->id, $likedReviewIds, true);
+                                @endphp
                                 <div style="display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid #f1f5f9;">
-                                    <button type="button" class="helpful-btn" onclick="likeReview(this)">
+                                    <button type="button" class="helpful-btn {{ $isHelpfulLiked ? 'liked' : '' }}" data-review-id="{{ $rev->id }}" onclick="likeReview(this, {{ $rev->id }})">
                                         <i class="fa-regular fa-thumbs-up" style="font-size: 12px;"></i>
-                                        <span>Hữu ích (<span class="like-count">{{ abs(crc32($rev->id ?? 1)) % 15 + 1 }}</span>)</span>
+                                        <span>Hữu ích (<span class="like-count">{{ (int) ($rev->helpful_count ?? 0) }}</span>)</span>
                                     </button>
                                 </div>
                             </div>
@@ -2257,12 +2261,32 @@
             renderStars(parseInt(ratingInput.value || 5));
         }
 
-        function likeReview(btn) {
-            if (btn.classList.contains('liked')) return;
-            btn.classList.add('liked');
-            const countSpan = btn.querySelector('.like-count');
-            if (countSpan) {
-                countSpan.textContent = parseInt(countSpan.textContent || 0) + 1;
+        async function likeReview(btn, reviewId) {
+            if (!reviewId || btn.dataset.loading === '1') return;
+            btn.dataset.loading = '1';
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            try {
+                const res = await fetch(`/reviews/${reviewId}/helpful`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const data = await res.json();
+                if (res.ok && data && data.success) {
+                    btn.classList.toggle('liked', Boolean(data.liked));
+                    const countSpan = btn.querySelector('.like-count');
+                    if (countSpan) {
+                        countSpan.textContent = String(Number(data.helpful_count ?? 0));
+                    }
+                }
+            } catch (err) {
+                console.error('Helpful vote error:', err);
+            } finally {
+                delete btn.dataset.loading;
             }
         }
 
@@ -2368,9 +2392,9 @@
                                 ${escapeHtml(rev.comment)}
                             </p>
                             <div style="display: flex; justify-content: flex-end; align-items: center;">
-                                <button type="button" class="helpful-btn liked" onclick="likeReview(this)">
-                                    <span>👍</span>
-                                    <span>Hữu ích (<span class="like-count">1</span>)</span>
+                                <button type="button" class="helpful-btn" data-review-id="${rev.id}" onclick="likeReview(this, ${rev.id})">
+                                    <i class="fa-regular fa-thumbs-up" style="font-size: 12px;"></i>
+                                    <span>Hữu ích (<span class="like-count">${Number(rev.helpful_count ?? 0)}</span>)</span>
                                 </button>
                             </div>
                         `;

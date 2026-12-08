@@ -18,11 +18,13 @@ class Review extends Model
         'title',
         'comment',
         'is_verified',
+        'helpful_count',
     ];
 
     protected $casts = [
         'rating' => 'integer',
         'is_verified' => 'boolean',
+        'helpful_count' => 'integer',
     ];
 
     public function roomType()

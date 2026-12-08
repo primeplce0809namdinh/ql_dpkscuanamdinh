@@ -27,10 +27,19 @@ class ReviewController extends Controller
                     $table->string('title')->nullable();
                     $table->text('comment');
                     $table->boolean('is_verified')->default(true);
+                    $table->unsignedInteger('helpful_count')->default(0);
                     $table->timestamps();
                 });
             } catch (\Throwable $e) {
                 // Table might have been created concurrently
+            }
+        } elseif (! Schema::hasColumn('reviews', 'helpful_count')) {
+            try {
+                Schema::table('reviews', function (Blueprint $table) {
+                    $table->unsignedInteger('helpful_count')->default(0)->after('is_verified');
+                });
+            } catch (\Throwable $e) {
+                // Column might already exist
             }
         }
     }
@@ -68,6 +77,7 @@ class ReviewController extends Controller
             'title' => $validated['title'] ? trim($validated['title']) : null,
             'comment' => trim($validated['comment']),
             'is_verified' => true,
+            'helpful_count' => 0,
         ]);
 
         // Cập nhật điểm đánh giá trung bình của hạng phòng
@@ -97,6 +107,7 @@ class ReviewController extends Controller
                     'comment' => $review->comment,
                     'created_at_text' => 'Vừa xong',
                     'is_verified' => true,
+                    'helpful_count' => 0,
                 ],
                 'new_avg' => number_format($newAvg, 1),
                 'new_total' => $newTotal,
@@ -107,6 +118,43 @@ class ReviewController extends Controller
 
         return redirect(route('rooms.show', $roomType->id) . '#reviews-section')
             ->with('review_success', $successMsg);
+    }
+
+    /**
+     * Toggle helpful vote count for a review and persist it in the database.
+     */
+    public function toggleHelpful(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $review = Review::findOrFail($id);
+        $likedIds = array_map('intval', (array) session('liked_review_ids', []));
+
+        if (in_array($review->id, $likedIds, true)) {
+            $nextCount = max(0, ((int) $review->helpful_count) - 1);
+            $review->helpful_count = $nextCount;
+            $review->save();
+
+            $likedIds = array_values(array_filter($likedIds, static fn (int $likedId): bool => $likedId !== $review->id));
+            session(['liked_review_ids' => $likedIds]);
+
+            return response()->json([
+                'success' => true,
+                'liked' => false,
+                'helpful_count' => $nextCount,
+            ]);
+        }
+
+        $nextCount = ((int) $review->helpful_count) + 1;
+        $review->helpful_count = $nextCount;
+        $review->save();
+
+        $likedIds[] = $review->id;
+        session(['liked_review_ids' => array_values(array_unique($likedIds))]);
+
+        return response()->json([
+            'success' => true,
+            'liked' => true,
+            'helpful_count' => $nextCount,
+        ]);
     }
 
     /**
