@@ -140,6 +140,7 @@
                             🗑️ Xóa các bình luận đã chọn
                         </button>
                     </div>
+                </form>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left text-gray-600">
@@ -158,7 +159,7 @@
                                 @forelse($reviews as $rev)
                                     <tr class="hover:bg-gray-50 transition">
                                         <td class="px-4 py-4">
-                                            <input type="checkbox" name="ids[]" value="{{ $rev->id }}" class="review-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500" onchange="updateBulkBtnState()">
+                                            <input type="checkbox" name="ids[]" form="bulkDeleteForm" value="{{ $rev->id }}" class="review-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500" onchange="updateBulkBtnState()">
                                         </td>
                                         <td class="px-6 py-4">
                                             <div class="font-bold text-gray-900 flex items-center gap-1.5">
@@ -240,7 +241,6 @@
                             </tbody>
                         </table>
                     </div>
-                </form>
 
                 @if($reviews->hasPages())
                     <div class="p-4 border-t border-gray-100">
