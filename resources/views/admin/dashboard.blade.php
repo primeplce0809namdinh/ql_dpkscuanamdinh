@@ -95,10 +95,6 @@
                     <i data-lucide="building-2" class="w-3.5 h-3.5 text-amber-300"></i>
                     <span>+ Thêm loại phòng</span>
                 </a>
-                <a href="{{ route('admin.rooms.create') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                    <i data-lucide="door-open" class="w-3.5 h-3.5"></i>
-                    <span>+ Thêm phòng</span>
-                </a>
                 <a href="{{ route('admin.users.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition">
                     <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
                     <span>Khách hàng &amp; Tài khoản</span>

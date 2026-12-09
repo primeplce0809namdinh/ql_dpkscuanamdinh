@@ -97,6 +97,7 @@ class AdminDashboardPmsTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Bảng Điều Khiển Quản Trị');
+        $response->assertDontSee('+ Thêm phòng');
         $response->assertSee('Xin chào, Quản Lý PMS!');
         $response->assertSee('2.500.000đ');
         $response->assertSee('Trần Văn Nam');
