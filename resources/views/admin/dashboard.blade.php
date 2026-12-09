@@ -100,8 +100,8 @@
                     <span>Khách hàng &amp; Tài khoản</span>
                 </a>
                 <a href="{{ route('admin.reservations.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition">
-                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-amber-600"></i>
-                    <span>Đơn đặt &amp; Hóa đơn</span>
+                    <i data-lucide="calendar-check-2" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Danh sách đặt phòng</span>
                 </a>
                 <a href="{{ route('admin.refunds.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition">
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-600"></i>
