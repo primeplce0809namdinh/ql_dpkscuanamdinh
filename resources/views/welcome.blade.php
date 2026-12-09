@@ -50,6 +50,7 @@
 
         /* -------------------------------------------------------------
            HERO SECTION: HÌNH ẢNH KHÁCH SẠN NGHỈ DƯỠNG 5 SAO CAO CẤP
+           DIOR / CHANEL EDITORIAL KEN BURNS SLIDESHOW (10s MỖI ẢNH)
         ------------------------------------------------------------- */
         .hero {
             position: relative;
@@ -59,24 +60,229 @@
             align-items: center;
             justify-content: center;
             background-color: #0b1a30;
-            background-image: 
-                linear-gradient(180deg, 
-                    rgba(10, 25, 47, 0.7) 0%, 
-                    rgba(15, 30, 66, 0.45) 45%, 
-                    rgba(10, 25, 47, 0.85) 100%
-                ),
-                url('https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=85');
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .hero-slideshow {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .hero-slide {
+            position: absolute;
+            inset: -2%;
             background-size: cover;
             background-position: center center;
             background-repeat: no-repeat;
-            text-align: center;
+            opacity: 0;
+            transform: scale(1.08);
+            transition: opacity 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+
+        .hero-slide.is-active {
+            opacity: 1;
+            z-index: 2;
+            animation: coutureKenBurnsA 12s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .hero-slide.is-active.pan-alt {
+            animation: coutureKenBurnsB 12s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .hero-slide.is-prev {
+            opacity: 0;
+            z-index: 1;
+        }
+
+        @keyframes coutureKenBurnsA {
+            0% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+            100% {
+                transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
+            }
+        }
+
+        @keyframes coutureKenBurnsB {
+            0% {
+                transform: scale(1.09) translate3d(1.2%, 0.6%, 0);
+            }
+            100% {
+                transform: scale(1.01) translate3d(-0.6%, -0.4%, 0);
+            }
         }
 
         .hero-overlay {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at center, transparent 0%, rgba(10, 20, 40, 0.35) 100%);
+            z-index: 3;
+            background:
+                linear-gradient(180deg,
+                    rgba(10, 25, 47, 0.68) 0%,
+                    rgba(15, 30, 66, 0.36) 45%,
+                    rgba(10, 25, 47, 0.84) 100%
+                ),
+                radial-gradient(circle at center, transparent 10%, rgba(7, 15, 31, 0.42) 100%);
             pointer-events: none;
+            transition: background 0.45s ease;
+        }
+
+        html.ks3m-site-dark .hero-overlay {
+            background:
+                linear-gradient(180deg,
+                    rgba(5, 11, 24, 0.76) 0%,
+                    rgba(7, 15, 31, 0.46) 45%,
+                    rgba(7, 13, 27, 0.94) 100%
+                ),
+                radial-gradient(circle at center, transparent 10%, rgba(4, 9, 20, 0.56) 100%);
+        }
+
+        /* Editorial bottom bar (Dior / Chanel runway & campaign style) */
+        .hero-couture-hud {
+            position: absolute;
+            left: 50%;
+            bottom: 94px;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 1240px;
+            padding: 0 28px;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            pointer-events: none;
+        }
+
+        .hero-couture-caption {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2.6px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .hero-couture-index {
+            color: #fef08a;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .hero-couture-divider {
+            width: 28px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        .hero-couture-controls {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .hero-couture-bars {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hero-couture-bar {
+            width: 26px;
+            height: 18px;
+            display: inline-flex;
+            align-items: center;
+            background: transparent;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .hero-couture-bar::before {
+            content: '';
+            display: block;
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.28);
+            border-radius: 2px;
+            transition: background 0.3s ease;
+        }
+
+        .hero-couture-bar:hover::before {
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .hero-couture-bar-fill {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 2px;
+            width: 0%;
+            background: #ffffff;
+            border-radius: 2px;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+        }
+
+        .hero-couture-bar.is-active .hero-couture-bar-fill {
+            animation: coutureProgressFill 10s linear forwards;
+        }
+
+        .hero-couture-bar.is-completed .hero-couture-bar-fill {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        @keyframes coutureProgressFill {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        .hero-couture-nav {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            background: rgba(15, 23, 42, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #ffffff;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .hero-couture-nav:hover {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: rgba(255, 255, 255, 0.75);
+            transform: scale(1.06);
+        }
+
+        @media (max-width: 768px) {
+            .hero-couture-hud {
+                bottom: 84px;
+                padding: 0 18px;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            .hero-couture-bar {
+                width: 18px;
+            }
         }
 
         .hero-content {
@@ -588,13 +794,79 @@
         </div>
     </header>
 
-    <!-- HERO SECTION -->
-    <section class="hero">
+    <!-- HERO SECTION: DIOR / CHANEL EDITORIAL SLIDESHOW (8 ẢNH - 10S MỖI CẢNH) -->
+    @php
+        $heroSlides = [
+            [
+                'url' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'VILLA BIỂN HOÀNG HÔN & HỒ BƠI RIÊNG',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'OCEANFRONT SUITE — HƯỚNG VỊNH ĐẠI DƯƠNG',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'SANCTUARY VỀ ĐÊM — KIẾN TRÚC ÁNH SÁNG',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'RESORT LAGOON — KHÔNG GIAN TĨNH LẶNG',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'PRESIDENTIAL SUITE — NỘI THẤT THƯỢNG LƯU',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'HỒ BƠI VÔ CỰC TRÊN VÁCH ĐÁ BIỂN XANH',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'KHU VƯỜN NHIỆT ĐỚI & PAVILION ĐÓN NẮNG',
+            ],
+            [
+                'url' => 'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1920&q=85',
+                'label' => 'ATELIER LOUNGE — TINH HOA NGHỈ DƯỠNG 3 MIỀN',
+            ],
+        ];
+    @endphp
+    <section class="hero" id="hero-couture-section">
+        <div class="hero-slideshow" id="hero-slideshow">
+            @foreach($heroSlides as $slideIdx => $slide)
+                <div class="hero-slide {{ $slideIdx === 0 ? 'is-active' : '' }} {{ $slideIdx % 2 === 1 ? 'pan-alt' : '' }}"
+                    data-slide-index="{{ $slideIdx }}"
+                    data-slide-label="{{ $slide['label'] }}"
+                    style="background-image: url('{{ $slide['url'] }}');"></div>
+            @endforeach
+        </div>
         <div class="hero-overlay"></div>
         <div class="hero-content">
             <span class="section-tag" style="color: #fef08a;">HỆ THỐNG NGHỈ DƯỠNG TIÊU CHUẨN 5 SAO</span>
             <h1 class="hero-title">KHÔNG GIAN ĐẲNG CẤP,<br>ĐẶT PHÒNG DỄ DÀNG</h1>
             <p class="hero-subtitle">Khám phá chuỗi khách sạn và khu nghỉ dưỡng độc đáo nhất trên khắp 3 miền Việt Nam.</p>
+        </div>
+        <div class="hero-couture-hud">
+            <div class="hero-couture-caption" id="hero-couture-caption">
+                <span class="hero-couture-index" id="hero-couture-index">01 / 0{{ count($heroSlides) }}</span>
+                <span class="hero-couture-divider"></span>
+                <span id="hero-couture-label">{{ $heroSlides[0]['label'] }}</span>
+            </div>
+            <div class="hero-couture-controls">
+                <button type="button" class="hero-couture-nav" onclick="window.heroCoutureStep(-1)" aria-label="Ảnh trước" title="Ảnh trước">‹</button>
+                <div class="hero-couture-bars" id="hero-couture-bars">
+                    @foreach($heroSlides as $slideIdx => $slide)
+                        <button type="button"
+                            class="hero-couture-bar {{ $slideIdx === 0 ? 'is-active' : '' }}"
+                            onclick="window.heroCoutureGoTo({{ $slideIdx }})"
+                            aria-label="Chuyển tới ảnh {{ $slideIdx + 1 }}"
+                            title="{{ $slide['label'] }}">
+                            <span class="hero-couture-bar-fill"></span>
+                        </button>
+                    @endforeach
+                </div>
+                <button type="button" class="hero-couture-nav" onclick="window.heroCoutureStep(1)" aria-label="Ảnh tiếp theo" title="Ảnh tiếp theo">›</button>
+            </div>
         </div>
     </section>
 
@@ -2828,6 +3100,93 @@
 
             window.dispatchEvent(new CustomEvent('ks3m-theme-changed', { detail: { dark: isDark } }));
         }
+
+        // DIOR / CHANEL EDITORIAL HERO SLIDESHOW (10 GIÂY / ẢNH)
+        (function initHeroCoutureSlideshow() {
+            const slides = Array.from(document.querySelectorAll('#hero-slideshow .hero-slide'));
+            const bars = Array.from(document.querySelectorAll('#hero-couture-bars .hero-couture-bar'));
+            const indexEl = document.getElementById('hero-couture-index');
+            const labelEl = document.getElementById('hero-couture-label');
+            const captionEl = document.getElementById('hero-couture-caption');
+            if (slides.length <= 1) return;
+
+            const INTERVAL_MS = 10000;
+            let currentIdx = 0;
+            let timerId = null;
+
+            function preloadSlide(idx) {
+                const target = slides[idx];
+                if (!target) return;
+                const bg = target.style.backgroundImage || '';
+                const match = bg.match(/url\(['"]?(.*?)['"]?\)/i);
+                if (match && match[1]) {
+                    const img = new Image();
+                    img.src = match[1];
+                }
+            }
+
+            function renderSlide(nextIdx) {
+                const total = slides.length;
+                const normalizedIdx = ((nextIdx % total) + total) % total;
+
+                slides.forEach((slide, i) => {
+                    slide.classList.remove('is-prev');
+                    if (i === currentIdx && i !== normalizedIdx) {
+                        slide.classList.add('is-prev');
+                    }
+                    slide.classList.remove('is-active');
+                });
+
+                const targetSlide = slides[normalizedIdx];
+                if (targetSlide) {
+                    void targetSlide.offsetWidth;
+                    targetSlide.classList.add('is-active');
+                }
+
+                bars.forEach((bar, i) => {
+                    bar.classList.remove('is-active', 'is-completed');
+                    if (i < normalizedIdx) {
+                        bar.classList.add('is-completed');
+                    } else if (i === normalizedIdx) {
+                        void bar.offsetWidth;
+                        bar.classList.add('is-active');
+                    }
+                });
+
+                if (captionEl && indexEl && labelEl) {
+                    captionEl.style.opacity = '0.25';
+                    setTimeout(() => {
+                        const pad = (n) => String(n).padStart(2, '0');
+                        indexEl.textContent = `${pad(normalizedIdx + 1)} / ${pad(total)}`;
+                        labelEl.textContent = targetSlide?.dataset.slideLabel || '';
+                        captionEl.style.opacity = '1';
+                    }, 220);
+                }
+
+                currentIdx = normalizedIdx;
+                preloadSlide((currentIdx + 1) % total);
+            }
+
+            function scheduleNext() {
+                if (timerId) clearInterval(timerId);
+                timerId = setInterval(() => {
+                    renderSlide(currentIdx + 1);
+                }, INTERVAL_MS);
+            }
+
+            window.heroCoutureGoTo = function(idx) {
+                renderSlide(idx);
+                scheduleNext();
+            };
+
+            window.heroCoutureStep = function(delta) {
+                renderSlide(currentIdx + delta);
+                scheduleNext();
+            };
+
+            preloadSlide(1);
+            scheduleNext();
+        })();
     </script>
     
     @include('components.footer')
