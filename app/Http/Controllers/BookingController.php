@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Guest;
 use App\Models\Invoice;
+use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
@@ -11,6 +12,7 @@ use App\Models\RoomType;
 use App\Models\Service;
 use App\Models\ServiceUsage;
 use App\Services\PromoCodeService;
+use App\Services\VietQrPaymentService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -147,7 +149,7 @@ class BookingController extends Controller
     /**
      * Handle room booking submission.
      */
-    public function store(Request $request, $id, PromoCodeService $promoCodeService)
+    public function store(Request $request, $id, PromoCodeService $promoCodeService, VietQrPaymentService $vietQrService)
     {
         $this->normalizeDateInputs($request);
 
@@ -230,7 +232,7 @@ class BookingController extends Controller
                 return back()->withInput()->with('error', 'Số phòng bạn chọn không hợp lệ hoặc đang bảo trì. Vui lòng chọn số phòng khác!');
             }
             if (in_array($chosenRoom->id, $busyRoomIds, true)) {
-                return back()->withInput()->with('error', 'Phòng số ' . $chosenRoom->room_number . ' đã có khách đặt trong khung giờ này. Vui lòng chọn số phòng khác còn trống!');
+                return back()->withInput()->with('error', 'Phòng số '.$chosenRoom->room_number.' đã có khách đặt trong khung giờ này. Vui lòng chọn số phòng khác còn trống!');
             }
             $availableRoom = $chosenRoom;
         } else {
@@ -238,7 +240,7 @@ class BookingController extends Controller
         }
 
         if (! $availableRoom) {
-            return back()->withInput()->with('error', 'Rất tiếc! Tất cả các phòng của hạng ' . $roomType->name . ' đều đã có khách đặt từ ' . $checkIn->format('H:i - d/m/Y') . ' đến ' . $checkOut->format('H:i - d/m/Y') . '. Vui lòng chọn ngày hoặc giờ khác!');
+            return back()->withInput()->with('error', 'Rất tiếc! Tất cả các phòng của hạng '.$roomType->name.' đều đã có khách đặt từ '.$checkIn->format('H:i - d/m/Y').' đến '.$checkOut->format('H:i - d/m/Y').'. Vui lòng chọn ngày hoặc giờ khác!');
         }
 
         return DB::transaction(function () use (
@@ -250,14 +252,15 @@ class BookingController extends Controller
             $appliedPromoCode,
             $appliedPromoTitle,
             $availableRoom,
-            $roomType
+            $roomType,
+            $vietQrService
         ) {
             // 4. Tạo hoặc tìm Khách hàng
             $email = $request->email ?: (auth()->check() ? auth()->user()->email : null);
             $voucherNote = $appliedPromoCode
-                ? '[Mã giảm giá: ' . $appliedPromoCode . ' (-' . number_format($discountAmount, 0, ',', '.') . 'đ)] '
+                ? '[Mã giảm giá: '.$appliedPromoCode.' (-'.number_format($discountAmount, 0, ',', '.').'đ)] '
                 : '';
-            $guestNotes = trim($voucherNote . ($request->notes ?? ''));
+            $guestNotes = trim($voucherNote.($request->notes ?? ''));
             $guest = Guest::firstOrCreate(
                 ['phone' => $request->phone],
                 [
@@ -278,15 +281,18 @@ class BookingController extends Controller
             // 6. Tính Tiền sau giảm giá & Tiền cọc
             $subtotal = $roomPrice + $serviceCharge;
             $totalAmount = max(0.0, $subtotal - $discountAmount);
-            $deposit = 0.0;
+            $expectedDeposit = 0.0;
             $paymentMethod = $request->input('payment_method', 'counter');
             $depositType = $request->input('deposit_type', 'none');
 
             if ($depositType === 'full') {
-                $deposit = $totalAmount;
+                $expectedDeposit = $totalAmount;
             } elseif ($depositType === 'deposit_20' || $paymentMethod !== 'counter') {
-                $deposit = round($totalAmount * 0.2);
+                $expectedDeposit = round($totalAmount * 0.2);
             }
+
+            $isRealTransferPending = $paymentMethod === 'qr_online' && $expectedDeposit > 0;
+            $recordedDeposit = $isRealTransferPending ? 0.0 : $expectedDeposit;
 
             // 7. Tạo Đơn đặt phòng (Reservation)
             $reservationData = [
@@ -295,7 +301,7 @@ class BookingController extends Controller
                 'status' => 'Pending',
                 'check_in_expected' => $checkIn,
                 'check_out_expected' => $checkOut,
-                'deposit' => $deposit,
+                'deposit' => $recordedDeposit,
             ];
 
             if (Schema::hasColumn('reservations', 'user_id') && auth()->check()) {
@@ -328,9 +334,9 @@ class BookingController extends Controller
 
             // 10. Tạo Hóa đơn (Invoice)
             $invoiceStatus = 'Unpaid';
-            if ($deposit >= $totalAmount && $totalAmount > 0) {
+            if ($totalAmount <= 0 || ($recordedDeposit >= $totalAmount && $totalAmount > 0)) {
                 $invoiceStatus = 'Paid';
-            } elseif ($deposit > 0) {
+            } elseif ($recordedDeposit > 0) {
                 $invoiceStatus = 'Partial';
             }
 
@@ -344,29 +350,35 @@ class BookingController extends Controller
                 'status' => $invoiceStatus,
             ]);
 
-            // 11. Ghi nhận thanh toán online nếu có đặt cọc
-            if ($deposit > 0 && in_array($paymentMethod, ['qr_online', 'credit_card_mock', 'vnpay_mock'], true)) {
+            // 11. Chỉ tạo Payment ngay với phương thức mock; chuyển khoản VietQR đợi tiền thật từ Webhook/SePay API
+            if ($recordedDeposit > 0 && in_array($paymentMethod, ['credit_card_mock', 'vnpay_mock'], true)) {
                 Payment::create([
                     'invoice_id' => $invoice->id,
-                    'amount' => $deposit,
-                    'payment_method' => $paymentMethod === 'qr_online' ? 'Chuyển khoản QR' : 'Thẻ quốc tế',
-                    'reference_code' => 'TXN_' . strtoupper(uniqid()),
+                    'amount' => $recordedDeposit,
+                    'payment_method' => 'Thẻ quốc tế',
+                    'reference_code' => 'TXN_'.strtoupper(uniqid()),
                 ]);
             }
+
+            $payAmount = $expectedDeposit > 0 ? $expectedDeposit : $totalAmount;
+            $transferCode = $vietQrService->buildTransferCode($reservation->id);
+            $dynamicQrUrl = $vietQrService->buildQrImageUrl($reservation->id, $payAmount);
 
             $successMsg = "🎉 Đặt phòng thành công! Mã đơn: #{$reservation->id}. Khách sạn đã tự động giữ phòng số {$availableRoom->room_number} cho bạn từ {$checkIn->format('H:i - d/m/Y')} đến {$checkOut->format('H:i - d/m/Y')}.";
 
             if ($appliedPromoCode && $discountAmount > 0) {
-                $successMsg .= " Đã áp dụng mã {$appliedPromoCode} (giảm " . number_format($discountAmount, 0, ',', '.') . "đ).";
+                $successMsg .= " Đã áp dụng mã {$appliedPromoCode} (giảm ".number_format($discountAmount, 0, ',', '.').'đ).';
             }
 
-            if ($deposit > 0) {
-                $successMsg .= ' Đã ghi nhận đặt cọc ' . number_format($deposit, 0, ',', '.') . 'đ thành công.';
+            if ($isRealTransferPending) {
+                $successMsg .= ' Vui lòng quét mã VietQR để chuyển khoản '.number_format($payAmount, 0, ',', '.').'đ — hệ thống sẽ tự xác nhận khi tiền về tài khoản.';
+            } elseif ($recordedDeposit > 0) {
+                $successMsg .= ' Đã ghi nhận đặt cọc '.number_format($recordedDeposit, 0, ',', '.').'đ thành công.';
             }
 
             try {
                 if (Schema::hasTable('notifications')) {
-                    \App\Models\Notification::create([
+                    Notification::create([
                         'user_id' => auth()->id() ?? (Schema::hasColumn('reservations', 'user_id') ? $reservation->user_id : null),
                         'reservation_id' => $reservation->id,
                         'type' => 'success',
@@ -380,7 +392,6 @@ class BookingController extends Controller
                 // Không chặn quá trình đặt phòng nếu bảng chưa sẵn sàng
             }
 
-            $payAmount = $deposit > 0 ? $deposit : $totalAmount;
             $bookingSuccessData = [
                 'reservation_id' => $reservation->id,
                 'room_number' => $availableRoom->room_number,
@@ -394,15 +405,16 @@ class BookingController extends Controller
                 'promo_title' => $appliedPromoTitle,
                 'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
-                'deposit' => $deposit,
+                'deposit' => $recordedDeposit,
                 'pay_amount' => $payAmount,
+                'is_paid' => $recordedDeposit > 0 && ! $isRealTransferPending,
                 'payment_method' => $paymentMethod,
                 'payment_method_label' => $paymentMethod === 'qr_online' ? 'Chuyển khoản QR ngân hàng (VietQR)' : ($paymentMethod === 'counter' ? 'Thanh toán tại quầy lễ tân' : 'Thẻ quốc tế'),
-                'bank_name' => 'TPBank (Ngân hàng Tiên Phong)',
-                'account_number' => '1000 2046 759',
-                'account_name' => 'LE MINH TUNG',
-                'transfer_content' => 'DPKS ' . $reservation->id . ' ' . substr(preg_replace('/[^0-9]/', '', $guest->phone ?? ''), -4),
-                'qr_image' => '/images/vietqr-payment.jpg',
+                'bank_name' => (string) config('services.sepay.bank_name', 'TPBank (Ngân hàng Tiên Phong)'),
+                'account_number' => (string) config('services.sepay.account_number', '1000 2046 759'),
+                'account_name' => (string) config('services.sepay.account_name', 'LE MINH TUNG'),
+                'transfer_content' => $transferCode,
+                'qr_image' => $dynamicQrUrl,
             ];
 
             if (auth()->check()) {
@@ -412,7 +424,7 @@ class BookingController extends Controller
             }
 
             return redirect()->route('rooms.show', $roomType->id)
-                ->with('success', $successMsg . ' Quý khách có thể đăng nhập hoặc đăng ký tài khoản bằng số điện thoại/email này để tra cứu toàn bộ lịch sử đặt phòng tại mục "Đặt chỗ của tôi"!')
+                ->with('success', $successMsg.' Quý khách có thể đăng nhập hoặc đăng ký tài khoản bằng số điện thoại/email này để tra cứu toàn bộ lịch sử đặt phòng tại mục "Đặt chỗ của tôi"!')
                 ->with('booking_success_data', $bookingSuccessData);
         });
     }

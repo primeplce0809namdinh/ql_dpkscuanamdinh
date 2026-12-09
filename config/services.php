@@ -46,4 +46,13 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'sepay' => [
+        'webhook_secret' => env('SEPAY_WEBHOOK_SECRET'),
+        'api_token' => env('SEPAY_API_TOKEN'),
+        'bank_code' => env('VIETQR_BANK_CODE', '970423'),
+        'bank_name' => env('VIETQR_BANK_NAME', 'TPBank (Ngân hàng Tiên Phong)'),
+        'account_number' => env('VIETQR_ACCOUNT_NUMBER', '10002046759'),
+        'account_name' => env('VIETQR_ACCOUNT_NAME', 'LE MINH TUNG'),
+    ],
+
 ];

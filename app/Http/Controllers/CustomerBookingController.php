@@ -9,7 +9,9 @@ use App\Models\RefundRequest;
 use App\Models\Reservation;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Services\VietQrPaymentService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -86,32 +88,56 @@ class CustomerBookingController extends Controller
             'cancellation_reason' => $request->input('reason', 'Khách hàng tự hủy trên website'),
         ]);
 
-        return back()->with('success', 'Bạn đã hủy đơn đặt phòng #' . $reservation->id . ' thành công!');
+        return back()->with('success', 'Bạn đã hủy đơn đặt phòng #'.$reservation->id.' thành công!');
     }
 
     /**
-     * Ghi nhận thông báo xác nhận thanh toán chuyển khoản từ khách hàng vào database.
+     * Ghi nhận thông báo kiểm tra / đối soát thanh toán chuyển khoản từ khách hàng.
      */
-    public function confirmPaymentNotification(Request $request): \Illuminate\Http\JsonResponse
+    public function confirmPaymentNotification(Request $request, VietQrPaymentService $paymentService): JsonResponse
     {
-        $resId = $request->input('reservation_id');
+        $resId = (int) $request->input('reservation_id', 0);
         $user = auth()->user();
+        $isPaid = false;
+
+        if ($resId > 0) {
+            $reservation = Reservation::with(['invoices.payments', 'guest'])->find($resId);
+            if ($reservation && $user && ($user->isAdmin() || (int) $reservation->user_id === (int) $user->id || ($reservation->guest && strcasecmp((string) $reservation->guest->email, (string) $user->email) === 0))) {
+                if (! $paymentService->isReservationPaid($reservation)) {
+                    $paymentService->verifyWithSepayApiIfConfigured($reservation);
+                    $reservation->refresh()->load('invoices.payments');
+                }
+                $isPaid = $paymentService->isReservationPaid($reservation);
+            }
+        }
+
+        if ($isPaid) {
+            return response()->json([
+                'ok' => true,
+                'paid' => true,
+                'message' => '🎉 Giao dịch chuyển khoản của bạn (Mã đơn: #'.$resId.') đã được ngân hàng xác nhận thành công!',
+            ]);
+        }
 
         if (Schema::hasTable('notifications')) {
-            $msg = '🎉 Cảm ơn quý khách! Lễ tân khách sạn đã ghi nhận giao dịch của bạn' . ($resId ? ' (Mã đơn: #' . $resId . ')' : '') . ' và đang tiến hành đối soát, phòng của bạn đã sẵn sàng.';
+            $msg = '⏳ Khách hàng báo đã chuyển khoản cho đơn'.($resId > 0 ? ' #'.$resId : '').'. Hệ thống đang chờ ngân hàng / SePay hoặc lễ tân đối soát.';
 
             Notification::create([
                 'user_id' => $user?->id,
-                'reservation_id' => $resId ? (int) $resId : null,
-                'type' => 'success',
-                'title' => 'XÁC NHẬN THANH TOÁN THÀNH CÔNG!',
+                'reservation_id' => $resId > 0 ? $resId : null,
+                'type' => 'info',
+                'title' => 'ĐANG CHỜ ĐỐI SOÁT CHUYỂN KHOẢN',
                 'message' => $msg,
                 'action_url' => route('my.bookings'),
                 'is_read' => false,
             ]);
         }
 
-        return response()->json(['ok' => true]);
+        return response()->json([
+            'ok' => true,
+            'paid' => false,
+            'message' => '⏳ Đã gửi yêu cầu đối soát! Nếu bạn vừa chuyển đúng mã nội dung, hệ thống sẽ tự xác nhận ngay khi tiền vào TPBank.',
+        ]);
     }
 
     /**
@@ -266,7 +292,7 @@ class CustomerBookingController extends Controller
             ->exists();
 
         if ($alreadyActive) {
-            return back()->with('error', 'Đơn #' . $reservation->id . ' đã có yêu cầu hoàn tiền đang được xử lý.');
+            return back()->with('error', 'Đơn #'.$reservation->id.' đã có yêu cầu hoàn tiền đang được xử lý.');
         }
 
         $invoice = $reservation->invoices->first();
@@ -289,7 +315,7 @@ class CustomerBookingController extends Controller
         if ($reservation->status === 'Pending') {
             $reservation->update([
                 'status' => 'Canceled',
-                'cancellation_reason' => 'Khách gửi yêu cầu hoàn tiền #' . $refund->id . ': ' . trim($validated['reason']),
+                'cancellation_reason' => 'Khách gửi yêu cầu hoàn tiền #'.$refund->id.': '.trim($validated['reason']),
             ]);
         }
 
@@ -300,7 +326,7 @@ class CustomerBookingController extends Controller
                     'reservation_id' => $reservation->id,
                     'type' => 'success',
                     'title' => 'ĐÃ TIẾP NHẬN YÊU CẦU HOÀN TIỀN!',
-                    'message' => 'Yêu cầu hoàn tiền #' . $refund->id . ' cho đơn #' . $reservation->id . ' (' . number_format($requestedAmount, 0, ',', '.') . 'đ) đã được gửi tới bộ phận lễ tân / quản trị để duyệt.',
+                    'message' => 'Yêu cầu hoàn tiền #'.$refund->id.' cho đơn #'.$reservation->id.' ('.number_format($requestedAmount, 0, ',', '.').'đ) đã được gửi tới bộ phận lễ tân / quản trị để duyệt.',
                     'action_url' => route('my.refunds'),
                     'is_read' => false,
                 ]);
@@ -310,7 +336,7 @@ class CustomerBookingController extends Controller
         }
 
         return redirect()->route('my.refunds')
-            ->with('success', 'Đã gửi yêu cầu hoàn tiền #' . $refund->id . ' cho đơn #' . $reservation->id . '. Lễ tân sẽ kiểm tra và phản hồi sớm nhất!');
+            ->with('success', 'Đã gửi yêu cầu hoàn tiền #'.$refund->id.' cho đơn #'.$reservation->id.'. Lễ tân sẽ kiểm tra và phản hồi sớm nhất!');
     }
 
     /**

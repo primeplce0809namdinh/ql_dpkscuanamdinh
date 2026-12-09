@@ -12,6 +12,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CustomerBookingController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -19,8 +20,8 @@ use Illuminate\Support\Facades\Route;
 // Đảm bảo mã QR thanh toán TPBank VietQR luôn sẵn sàng trong public/images
 $qrTarget = public_path('images/vietqr-payment.jpg');
 $qrSource = 'C:\\Users\\admin\\.gemini\\antigravity-ide\\brain\\0bb787de-2ce2-44cd-8bf5-40a5a836034f\\.user_uploaded\\media_1792159617648.jpg';
-if (!file_exists($qrTarget) && file_exists($qrSource)) {
-    if (!is_dir(public_path('images'))) {
+if (! file_exists($qrTarget) && file_exists($qrSource)) {
+    if (! is_dir(public_path('images'))) {
         @mkdir(public_path('images'), 0755, true);
     }
     @copy($qrSource, $qrTarget);
@@ -29,8 +30,8 @@ if (!file_exists($qrTarget) && file_exists($qrSource)) {
 // Đảm bảo ảnh nền khách sạn hội họa nghệ thuật luôn sẵn sàng trong public/images
 $bgTarget = public_path('images/hotel_painting_bg.jpg');
 $bgSource = 'C:\\Users\\admin\\.gemini\\antigravity-ide\\brain\\0bb787de-2ce2-44cd-8bf5-40a5a836034f\\hotel_painting_bg_1792163772122.jpg';
-if (!file_exists($bgTarget) && file_exists($bgSource)) {
-    if (!is_dir(public_path('images'))) {
+if (! file_exists($bgTarget) && file_exists($bgSource)) {
+    if (! is_dir(public_path('images'))) {
         @mkdir(public_path('images'), 0755, true);
     }
     @copy($bgSource, $bgTarget);
@@ -51,9 +52,12 @@ Route::post('/chatbot/send', [ChatbotController::class, 'send'])
 Route::post('/chatbot/reset', [ChatbotController::class, 'reset'])
     ->name('chatbot.reset');
 
+Route::post('/webhooks/sepay', [PaymentWebhookController::class, 'sepay'])->name('webhooks.sepay');
+
 // Đặt chỗ của tôi, Giao dịch & Hoàn tiền (Khách hàng)
 Route::middleware('auth')->group(function () {
     Route::get('/my-bookings', [CustomerBookingController::class, 'index'])->name('my.bookings');
+    Route::get('/payments/vietqr/{id}/status', [PaymentWebhookController::class, 'status'])->name('payments.vietqr.status')->whereNumber('id');
     Route::post('/my-bookings/{id}/cancel', [CustomerBookingController::class, 'cancel'])->name('my.bookings.cancel');
     Route::post('/my-bookings/confirm-payment-notification', [CustomerBookingController::class, 'confirmPaymentNotification'])->name('my.bookings.confirm-payment-notification');
     Route::get('/my-transactions', [CustomerBookingController::class, 'transactions'])->name('my.transactions');

@@ -199,13 +199,22 @@
                                     @endif
 
                                     <!-- Nút xem mã QR VietQR -->
-                                    @if(in_array($res->status, ['Pending', 'Confirmed'], true))
+                                    @php
+                                        $paidSoFar = (float) ($invoice?->payments?->sum('amount') ?? 0);
+                                        $grossTotal = (float) ($invoice?->gross_total ?? ($firstRoomRel?->price ?? 0));
+                                        $qrPayAmount = $paidSoFar > 0
+                                            ? max(0, $grossTotal - $paidSoFar)
+                                            : ($res->deposit > 0 ? (float) $res->deposit : ($grossTotal > 0 ? round($grossTotal * 0.2) : 0));
+                                        $vietQrService = app(\App\Services\VietQrPaymentService::class);
+                                    @endphp
+                                    @if(in_array($res->status, ['Pending', 'Confirmed'], true) && $invoice?->status !== 'Paid' && $qrPayAmount > 0)
                                         <button type="button" onclick="openPaymentModal({
                                             reservation_id: '{{ $res->id }}',
                                             room_number: '{{ $room?->room_number ?? '101' }}',
                                             room_name: '{{ addslashes($roomType?->name ?? 'Phòng khách sạn') }}',
-                                            pay_amount: {{ $res->deposit > 0 ? $res->deposit : ($invoice?->gross_total ?? ($firstRoomRel?->price ?? 0)) }},
-                                            transfer_content: 'DPKS {{ $res->id }}'
+                                            pay_amount: {{ (int) round($qrPayAmount) }},
+                                            transfer_content: '{{ $vietQrService->buildTransferCode($res->id) }}',
+                                            qr_image: '{{ $vietQrService->buildQrImageUrl($res->id, $qrPayAmount) }}'
                                         })" class="text-xs text-blue-700 hover:text-blue-900 border border-blue-300 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-full font-semibold transition inline-flex items-center gap-1 shadow-sm">
                                             <span>📱</span>
                                             <span>Mã QR VietQR</span>
