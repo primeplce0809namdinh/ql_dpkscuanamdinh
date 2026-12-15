@@ -93,7 +93,7 @@ class ChatbotPriceInquiryTest extends TestCase
         ]);
 
         $response = $this->withHeaders([
-            'Referer' => 'http://localhost/rooms/' . $laMer->id,
+            'Referer' => 'http://localhost/rooms/'.$laMer->id,
         ])->postJson(route('chatbot.send'), [
             'message' => 'bao nhiêu tiền',
         ]);
@@ -149,5 +149,49 @@ class ChatbotPriceInquiryTest extends TestCase
         $peridotAmenities->assertOk();
         $this->assertSame($peridot->id, $peridotAmenities->json('cards.0.id'));
         $this->assertStringContainsString('Hồ bơi vô cực', (string) $peridotAmenities->json('reply'));
+    }
+
+    public function test_followup_pronoun_queries_stay_locked_on_previously_discussed_room_and_refuse_out_of_scope(): void
+    {
+        $doThanh = RoomType::create([
+            'name' => 'Đô Thành Residence by City',
+            'category' => 'Thương gia',
+            'location' => 'Ho Chi Minh, VN',
+            'price_per_day' => 1100000,
+            'capacity' => 2,
+            'amenities' => json_encode(['Bếp nhỏ', 'Wi-Fi']),
+        ]);
+
+        $halina = RoomType::create([
+            'name' => 'Halina Hotel and Apartment - Superior Double',
+            'category' => 'Cao cấp',
+            'location' => 'Da Nang, VN',
+            'price_per_day' => 1300000,
+            'capacity' => 2,
+            'amenities' => json_encode(['Ban công hướng biển', 'Bồn tắm nằm', 'Smart TV 55 inch']),
+        ]);
+
+        $turn1 = $this->postJson(route('chatbot.send'), [
+            'message' => 'tôi muốn xin thông tin về Halina',
+        ]);
+        $turn1->assertOk();
+        $this->assertSame($halina->id, $turn1->json('cards.0.id'));
+
+        $turn2 = $this->postJson(route('chatbot.send'), [
+            'message' => 'phòng đó có những tiện ích gì',
+        ]);
+        $turn2->assertOk();
+        $this->assertSame($halina->id, $turn2->json('cards.0.id'));
+        $this->assertNotSame($doThanh->id, $turn2->json('cards.0.id'));
+        $this->assertStringContainsString('Halina', (string) $turn2->json('reply'));
+        $this->assertStringContainsString('Ban công hướng biển', (string) $turn2->json('reply'));
+        $this->assertStringNotContainsString('Từ khóa: do', (string) $turn2->json('reply'));
+        $this->assertStringNotContainsString('Đô Thành', (string) $turn2->json('reply'));
+
+        $outOfScope = $this->postJson(route('chatbot.send'), [
+            'message' => 'viết code python giúp tôi',
+        ]);
+        $outOfScope->assertOk();
+        $this->assertStringContainsString('chỉ hỗ trợ', (string) $outOfScope->json('reply'));
     }
 }

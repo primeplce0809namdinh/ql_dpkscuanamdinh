@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Review;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Service;
@@ -27,7 +28,7 @@ class ChatbotKnowledgeService
     private const STOP_WORDS = [
         'toi', 'minh', 'em', 'anh', 'chi', 'ban', 'quy', 'khach', 'ong', 'ba',
         'muon', 'can', 'tim', 'kiem', 'dat', 'book', 'giu', 'cho', 'xem', 'lay',
-        'chot', 'chon', 'hoi', 'tu', 'van', 'goi', 'y', 'liet', 'ke', 'nhung',
+        'giu', 'cho', 'xem', 'lay', 'chot', 'chon', 'hoi', 'tu', 'van', 'goi', 'y', 'liet', 'ke', 'nhung',
         'cac', 'tat', 'ca', 'danh', 'sach', 'thong', 'tin', 'chi', 'tiet', 've',
         'cua', 'voi', 'va', 'hay', 'hoac', 'la', 'gi', 'nao', 'co', 'khong',
         'duoc', 'nhieu', 'bao', 'gia', 'tien', 'muc', 'tam', 'khoang', 'duoi',
@@ -44,6 +45,7 @@ class ChatbotKnowledgeService
         'trong', 'san', 'sang', 'biet', 'xin', 'vui', 'long', 'chao', 'hi',
         'hello', 'alo', 'phai', 'chi', 'it', 'nhieu', 'gia', 'ca', 'phong',
         'gio', 'nhan', 'tra', 'luc', 'som', 'muon', 'trua', 'chieu', 'so',
+        'do', 'ay', 'no', 'vay', 'thu', 'dau', 'tien', 'cuoi', 'cung', 'ten',
     ];
 
     /**
@@ -132,18 +134,18 @@ class ChatbotKnowledgeService
             $reviewCount = 0;
             $reviewMaxUpdate = '0';
             if (Schema::hasTable('reviews')) {
-                $reviewCount = \App\Models\Review::count();
-                $reviewMaxUpdate = \App\Models\Review::max('updated_at') ?? '0';
+                $reviewCount = Review::count();
+                $reviewMaxUpdate = Review::max('updated_at') ?? '0';
             }
 
             return md5(
                 "rt_{$roomTypeCount}_{$roomTypeMaxUpdate}_{$roomTypeMaxId}_{$roomTypePriceSum}_"
-                . "rm_{$physicalCount}_{$physicalMaxUpdate}_"
-                . "sv_{$serviceCount}_{$serviceMaxUpdate}_"
-                . "rv_{$reviewCount}_{$reviewMaxUpdate}"
+                ."rm_{$physicalCount}_{$physicalMaxUpdate}_"
+                ."sv_{$serviceCount}_{$serviceMaxUpdate}_"
+                ."rv_{$reviewCount}_{$reviewMaxUpdate}"
             );
         } catch (Throwable $e) {
-            return 'v_' . time();
+            return 'v_'.time();
         }
     }
 
@@ -160,7 +162,7 @@ class ChatbotKnowledgeService
         }
 
         $version = $this->getDataVersion();
-        $cacheKey = 'chatbot_all_rooms_' . $version;
+        $cacheKey = 'chatbot_all_rooms_'.$version;
 
         try {
             $rooms = Cache::remember($cacheKey, 300, function () {
@@ -175,17 +177,17 @@ class ChatbotKnowledgeService
 
             return $rooms;
         } catch (Throwable $e) {
-            Log::warning('Chatbot getAllRooms cache/db error: ' . $e->getMessage());
+            Log::warning('Chatbot getAllRooms cache/db error: '.$e->getMessage());
 
             try {
                 $rooms = $this->fetchAllRoomsFromDatabase();
-                if (!empty($rooms)) {
+                if (! empty($rooms)) {
                     $this->requestRoomsCache = $rooms;
 
                     return $rooms;
                 }
             } catch (Throwable $inner) {
-                Log::warning('Chatbot fetchAllRoomsFromDatabase error: ' . $inner->getMessage());
+                Log::warning('Chatbot fetchAllRoomsFromDatabase error: '.$inner->getMessage());
             }
 
             $fallback = $this->loadRoomsFromJsonFallback();
@@ -240,7 +242,7 @@ class ChatbotKnowledgeService
 
         $amenities = $rt->amenities_list;
         $bedType = $rt->display_bed_type ?? ($rt->bed_type ?: '1 Giường King/Queen');
-        $size = $rt->display_size ?? (($rt->size_sqm ?: 35) . ' m²');
+        $size = $rt->display_size ?? (($rt->size_sqm ?: 35).' m²');
         $view = $rt->display_view ?? ($rt->view_type ?: 'Hướng nhìn đẹp');
         $location = $rt->location ?: 'Việt Nam';
         $description = trim((string) ($rt->description ?? ''));
@@ -265,9 +267,9 @@ class ChatbotKnowledgeService
             'price_per_day' => $pricePerDay,
             'price_per_week' => $pricePerWeek,
             'price_per_month' => $pricePerMonth,
-            'price_formatted' => number_format($pricePerDay, 0, ',', '.') . 'đ/đêm',
-            'price_week_formatted' => number_format($pricePerWeek, 0, ',', '.') . 'đ/tuần',
-            'price_month_formatted' => number_format($pricePerMonth, 0, ',', '.') . 'đ/tháng',
+            'price_formatted' => number_format($pricePerDay, 0, ',', '.').'đ/đêm',
+            'price_week_formatted' => number_format($pricePerWeek, 0, ',', '.').'đ/tuần',
+            'price_month_formatted' => number_format($pricePerMonth, 0, ',', '.').'đ/tháng',
             'capacity' => (int) ($rt->capacity ?: 2),
             'bed_type' => (string) $bedType,
             'size' => (string) $size,
@@ -280,7 +282,7 @@ class ChatbotKnowledgeService
             'image' => $imageUrl,
             'fallback_image' => $this->getFallbackImageById((int) $rt->id),
             'voucher' => $voucher,
-            'url' => '/rooms/' . $rt->id,
+            'url' => '/rooms/'.$rt->id,
             'room_numbers' => $roomNumbers,
             'available_rooms_count' => $availableCount,
             'total_physical_rooms' => $totalPhysical,
@@ -309,8 +311,8 @@ class ChatbotKnowledgeService
 
             $totalRooms = count($allRooms);
             $prices = array_column($allRooms, 'price_per_day');
-            $minPrice = !empty($prices) ? min($prices) : 500000;
-            $maxPrice = !empty($prices) ? max($prices) : 15000000;
+            $minPrice = ! empty($prices) ? min($prices) : 500000;
+            $maxPrice = ! empty($prices) ? max($prices) : 15000000;
 
             $locationCounts = [];
             $categoryCounts = [];
@@ -320,7 +322,7 @@ class ChatbotKnowledgeService
             foreach ($allRooms as $room) {
                 $parts = explode(',', (string) ($room['location'] ?? 'Việt Nam'));
                 $city = trim($parts[0]);
-                if (!empty($city)) {
+                if (! empty($city)) {
                     $locationCounts[$city] = ($locationCounts[$city] ?? 0) + 1;
                 }
 
@@ -340,8 +342,8 @@ class ChatbotKnowledgeService
                 'price_range' => [
                     'min' => (int) $minPrice,
                     'max' => (int) $maxPrice,
-                    'min_formatted' => number_format($minPrice, 0, ',', '.') . 'đ/đêm',
-                    'max_formatted' => number_format($maxPrice, 0, ',', '.') . 'đ/đêm',
+                    'min_formatted' => number_format($minPrice, 0, ',', '.').'đ/đêm',
+                    'max_formatted' => number_format($maxPrice, 0, ',', '.').'đ/đêm',
                 ],
                 'locations' => array_keys($locationCounts),
                 'location_counts' => $locationCounts,
@@ -351,7 +353,7 @@ class ChatbotKnowledgeService
                 'updated_at' => now()->toDateTimeString(),
             ];
         } catch (Throwable $e) {
-            Log::warning('Chatbot getSystemOverview fallback: ' . $e->getMessage());
+            Log::warning('Chatbot getSystemOverview fallback: '.$e->getMessage());
 
             return $this->getFallbackOverview();
         }
@@ -373,14 +375,14 @@ class ChatbotKnowledgeService
                             'id' => $s->id,
                             'name' => $s->name,
                             'price' => (int) $s->price,
-                            'price_formatted' => number_format($s->price, 0, ',', '.') . 'đ',
+                            'price_formatted' => number_format($s->price, 0, ',', '.').'đ',
                             'category' => $s->serviceCategory?->name ?? 'Ẩm thực & Tiện ích',
                         ];
                     })->toArray();
                 }
             }
         } catch (Throwable $e) {
-            Log::warning('Chatbot getAllServices error: ' . $e->getMessage());
+            Log::warning('Chatbot getAllServices error: '.$e->getMessage());
         }
 
         return [
@@ -405,7 +407,7 @@ class ChatbotKnowledgeService
         $parsed = $this->parseSearchQuery($query, $allRooms);
 
         // Nếu có bộ lọc tường minh gửi từ giao diện Chatbot Filter -> Ghi đè / hợp nhất chính xác tuyệt đối
-        if (!empty($explicitFilters) && is_array($explicitFilters)) {
+        if (! empty($explicitFilters) && is_array($explicitFilters)) {
             $parsed = $this->mergeExplicitFilters($parsed, $explicitFilters, $allRooms);
         }
 
@@ -425,7 +427,7 @@ class ChatbotKnowledgeService
         }
 
         // 1. Tìm trực tiếp theo ID hạng phòng (/rooms/15 hoặc #15)
-        if (!empty($parsed['room_id'])) {
+        if (! empty($parsed['room_id'])) {
             foreach ($allRooms as $room) {
                 if ((int) $room['id'] === (int) $parsed['room_id']) {
                     $cleaned = $this->stripInternalFields($room);
@@ -456,7 +458,7 @@ class ChatbotKnowledgeService
         }
 
         // 2. Tìm trực tiếp theo số phòng vật lý (VD: "phòng số 101", "số phòng 205")
-        if (!empty($parsed['room_number'])) {
+        if (! empty($parsed['room_number'])) {
             $targetNum = mb_strtolower($parsed['room_number']);
             $matchedByNumber = [];
             foreach ($allRooms as $room) {
@@ -468,7 +470,7 @@ class ChatbotKnowledgeService
                 }
             }
 
-            if (!empty($matchedByNumber)) {
+            if (! empty($matchedByNumber)) {
                 $cleanedList = array_map([$this, 'stripInternalFields'], $matchedByNumber);
 
                 return [
@@ -496,23 +498,23 @@ class ChatbotKnowledgeService
         }
 
         $nameTokens = $parsed['name_tokens'];
-        $hasNameQuery = !empty($nameTokens);
-        $hasExplicit = !empty($parsed['from_explicit_filter']);
-        $hasStructuredFilters = !empty($parsed['location_terms'])
-            || !empty($parsed['category'])
-            || !empty($parsed['voucher'])
-            || !empty($parsed['only_available'])
+        $hasNameQuery = ! empty($nameTokens);
+        $hasExplicit = ! empty($parsed['from_explicit_filter']);
+        $hasStructuredFilters = ! empty($parsed['location_terms'])
+            || ! empty($parsed['category'])
+            || ! empty($parsed['voucher'])
+            || ! empty($parsed['only_available'])
             || $parsed['min_price'] !== null
             || $parsed['max_price'] !== null
             || $parsed['min_capacity'] !== null
-            || !empty($parsed['feature_groups'])
+            || ! empty($parsed['feature_groups'])
             || $parsed['sort_price'] !== null
             || $parsed['wants_different']
             || $parsed['is_room_browse']
             || $hasExplicit;
 
         // Nếu câu hỏi mang tính chào hỏi / hỏi chính sách / giờ giấc / dịch vụ chung, không phải tìm phòng
-        if (!$hasNameQuery && !$hasStructuredFilters) {
+        if (! $hasNameQuery && ! $hasStructuredFilters) {
             return [
                 'mode' => 'general',
                 'rooms' => $this->pickTopRooms($allRooms, min($limit, 6), $excludeIds),
@@ -527,12 +529,12 @@ class ChatbotKnowledgeService
 
         // 3. Lọc ứng viên theo tiêu chí cấu trúc (địa điểm, phân khúc, giá, sức chứa, voucher, còn phòng, tiện ích)
         $pool = $allRooms;
-        if ($parsed['wants_different'] && !empty($excludeIds)) {
+        if ($parsed['wants_different'] && ! empty($excludeIds)) {
             $withoutExcluded = array_values(array_filter(
                 $pool,
-                fn (array $r): bool => !in_array((int) $r['id'], $excludeIds, true)
+                fn (array $r): bool => ! in_array((int) $r['id'], $excludeIds, true)
             ));
-            if (!empty($withoutExcluded)) {
+            if (! empty($withoutExcluded)) {
                 $pool = $withoutExcluded;
             }
         }
@@ -542,19 +544,19 @@ class ChatbotKnowledgeService
 
         // 4. TRƯỜNG HỢP A: Có từ khóa TÊN KHÁCH SẠN / TỪ KHÓA CỤ THỂ
         if ($hasNameQuery) {
-            $searchSpace = ($hasExplicit || $parsed['has_explicit_location_prep'] || !empty($parsed['category']) || $parsed['min_price'] !== null || $parsed['max_price'] !== null || $parsed['min_capacity'] !== null || !empty($parsed['voucher']) || !empty($parsed['only_available']))
+            $searchSpace = ($hasExplicit || $parsed['has_explicit_location_prep'] || ! empty($parsed['category']) || $parsed['min_price'] !== null || $parsed['max_price'] !== null || $parsed['min_capacity'] !== null || ! empty($parsed['voucher']) || ! empty($parsed['only_available']))
                 ? $filtered
                 : $pool;
 
             $scoredMatches = $this->scoreRoomsByNameAndContext($searchSpace, $parsed, $preferredRoomId);
 
             // Nếu tìm bằng text tự nhiên kèm địa điểm mà tên khách sạn không có chữ địa điểm đó, thử tìm trên toàn pool rồi lọc lại
-            if (empty($scoredMatches) && !$hasExplicit && !$parsed['has_explicit_location_prep'] && count($searchSpace) < count($pool)) {
+            if (empty($scoredMatches) && ! $hasExplicit && ! $parsed['has_explicit_location_prep'] && count($searchSpace) < count($pool)) {
                 $scoredMatches = $this->scoreRoomsByNameAndContext($pool, $parsed, $preferredRoomId);
             }
 
             if (empty($scoredMatches)) {
-                $alternatives = !empty($filtered)
+                $alternatives = ! empty($filtered)
                     ? $this->sortAndLimitRooms($filtered, $parsed, min(4, $limit))
                     : $this->pickTopRooms($allRooms, 3, $excludeIds);
 
@@ -566,7 +568,7 @@ class ChatbotKnowledgeService
                     'filters' => $parsed,
                     'total_matched' => 0,
                     'requested_name' => implode(' ', $nameTokens),
-                    'relaxed_note' => 'Không tìm thấy phòng/khách sạn khớp chính xác "' . implode(' ', $nameTokens) . '" theo bộ lọc hiện tại.',
+                    'relaxed_note' => 'Không tìm thấy phòng/khách sạn khớp chính xác "'.implode(' ', $nameTokens).'" theo bộ lọc hiện tại.',
                     'filter_summary' => $this->buildFilterSummary($parsed),
                 ];
             }
@@ -575,11 +577,11 @@ class ChatbotKnowledgeService
             $topItem = $scoredMatches[0];
             $secondItem = $scoredMatches[1] ?? null;
 
-            $isClearSingleWinner = !$hasExplicit && !$parsed['wants_plural_list'] && (
+            $isClearSingleWinner = ! $hasExplicit && ! $parsed['wants_plural_list'] && (
                 count($scoredMatches) === 1
                 || $topItem['name_score'] >= ($secondItem['name_score'] ?? 0) + 150
-                || ($topItem['exact_phrase'] && !($secondItem['exact_phrase'] ?? false))
-                || (!empty($topItem['is_full_match']) && empty($secondItem['is_full_match']))
+                || ($topItem['exact_phrase'] && ! ($secondItem['exact_phrase'] ?? false))
+                || (! empty($topItem['is_full_match']) && empty($secondItem['is_full_match']))
             );
 
             return [
@@ -605,7 +607,7 @@ class ChatbotKnowledgeService
                 'best_room' => null,
                 'filters' => $parsed,
                 'total_matched' => 0,
-                'relaxed_note' => 'Không có phòng nào thỏa mãn đồng thời bộ lọc' . ($summary ? " ({$summary})" : '') . '.',
+                'relaxed_note' => 'Không có phòng nào thỏa mãn đồng thời bộ lọc'.($summary ? " ({$summary})" : '').'.',
                 'filter_summary' => $summary,
             ];
         }
@@ -634,7 +636,7 @@ class ChatbotKnowledgeService
     {
         $analysis = $this->analyzeAndSearchRooms($query, $limit);
 
-        if (!empty($analysis['rooms'])) {
+        if (! empty($analysis['rooms'])) {
             return $analysis['rooms'];
         }
 
@@ -689,7 +691,7 @@ class ChatbotKnowledgeService
             $minPrice = (int) round((float) str_replace(',', '.', $m[1]) * $mult);
             $strippedForSearch = preg_replace('/(?:trên|từ|lớn hơn)\s*\d+(?:[\.,]\d+)?\s*(?:triệu|tr|m|nghìn|ngàn|k)/iu', ' ', (string) $strippedForSearch);
         } elseif (preg_match('/\b(\d+)\s*(?:tr|trieu)\s*(\d+)\b/', $priceNorm, $m)) {
-            $center = (float) ($m[1] . '.' . $m[2]) * 1000000;
+            $center = (float) ($m[1].'.'.$m[2]) * 1000000;
             $minPrice = (int) round($center * 0.65);
             $maxPrice = (int) round($center * 1.35);
             $strippedForSearch = preg_replace('/\b\d+\s*(?:tr|triệu)\s*\d+\b/iu', ' ', (string) $strippedForSearch);
@@ -750,9 +752,9 @@ class ChatbotKnowledgeService
             '2 sao' => 'Tiêu chuẩn',
         ];
         foreach ($categoryPhrases as $phrase => $mappedCategory) {
-            if (preg_match('/\b' . preg_quote($phrase, '/') . '\b/', $norm)) {
+            if (preg_match('/\b'.preg_quote($phrase, '/').'\b/', $norm)) {
                 $category = $mappedCategory;
-                $norm = trim(preg_replace('/\b' . preg_quote($phrase, '/') . '\b/', ' ', $norm));
+                $norm = trim(preg_replace('/\b'.preg_quote($phrase, '/').'\b/', ' ', $norm));
                 break;
             }
         }
@@ -772,6 +774,11 @@ class ChatbotKnowledgeService
         } elseif (preg_match('/\b(gia dinh|nhom ban|dong nguoi)\b/', $norm)) {
             $minCapacity = 4;
             $norm = trim(preg_replace('/\b(gia dinh|nhom ban|dong nguoi)\b/', ' ', $norm));
+        } elseif (preg_match('/\bphong doi\b/', $norm)) {
+            $minCapacity = 2;
+        } elseif (preg_match('/\bphong don\b/', $norm)) {
+            $minCapacity = 1;
+            $norm = trim(preg_replace('/\bphong don\b/', ' ', $norm));
         }
 
         // 7. Nhận diện tiện ích / hướng view / loại giường (mở rộng spa, bữa sáng, biển...)
@@ -786,14 +793,14 @@ class ChatbotKnowledgeService
             'spa' => ['co spa', 'dich vu spa', 'massage', 'spa'],
             'bua_sang' => ['bua sang', 'an sang', 'buffet sang', 'buffet'],
             'ban_cong' => ['ban cong', 'balcony'],
-            'giuong_doi' => ['giuong doi', 'giuong lon'],
+            'giuong_doi' => ['giuong doi', 'giuong lon', 'phong doi'],
             'hai_giuong' => ['2 giuong', 'hai giuong', 'twin'],
         ];
         foreach ($featureTriggers as $key => $triggers) {
             foreach ($triggers as $trigger) {
-                if (preg_match('/\b' . preg_quote($trigger, '/') . '\b/', $norm)) {
+                if (preg_match('/\b'.preg_quote($trigger, '/').'\b/', $norm)) {
                     $featureGroups[$key] = $featureMap[$key];
-                    $norm = trim(preg_replace('/\b' . preg_quote($trigger, '/') . '\b/', ' ', $norm));
+                    $norm = trim(preg_replace('/\b'.preg_quote($trigger, '/').'\b/', ' ', $norm));
                     break;
                 }
             }
@@ -804,7 +811,7 @@ class ChatbotKnowledgeService
         foreach ($allRooms as $r) {
             $cityPart = trim(explode(',', (string) ($r['location'] ?? ''))[0]);
             $normCity = $this->normalizeText($cityPart);
-            if (strlen($normCity) >= 3 && !isset($locationAliases[$normCity])) {
+            if (strlen($normCity) >= 3 && ! isset($locationAliases[$normCity])) {
                 $locationAliases[$normCity] = [$normCity];
             }
         }
@@ -818,7 +825,7 @@ class ChatbotKnowledgeService
         $hasExplicitLocationPrep = false;
 
         foreach ($aliasKeys as $locKey) {
-            if (preg_match('/\b(?:o|tai|khu vuc|thanh pho|tp|tinh|gan|di|den|du lich)?\s*' . preg_quote($locKey, '/') . '\b/', $norm, $locMatch)) {
+            if (preg_match('/\b(?:o|tai|khu vuc|thanh pho|tp|tinh|gan|di|den|du lich)?\s*'.preg_quote($locKey, '/').'\b/', $norm, $locMatch)) {
                 $fullMatched = trim($locMatch[0]);
                 $hasExplicitLocationPrep = $fullMatched !== $locKey;
                 $locationTerms = $locationAliases[$locKey];
@@ -826,25 +833,25 @@ class ChatbotKnowledgeService
 
                 // Nếu có giới từ địa điểm ("ở Đà Nẵng", "tại Hà Nội") thì loại khỏi token tên khách sạn
                 if ($hasExplicitLocationPrep) {
-                    $norm = trim(preg_replace('/\b' . preg_quote($fullMatched, '/') . '\b/', ' ', $norm, 1));
+                    $norm = trim(preg_replace('/\b'.preg_quote($fullMatched, '/').'\b/', ' ', $norm, 1));
                 }
                 break;
             }
         }
 
-        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ trước các cụm từ hỏi tiện nghi/quy định)
+        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ trước các cụm từ hỏi tiện nghi/quy định & đại từ ngữ cảnh)
         $normForTokens = trim((string) preg_replace(
-            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong)\b/',
+            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong|phong do|phong nay|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san do|khach san nay|khach san kia|hang phong do|hang phong nay|can do|can nay|cai do|cai nay|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/',
             ' ',
             $norm
         ));
         $rawTokens = array_values(array_filter(preg_split('/\s+/', $normForTokens) ?: [], fn (string $t): bool => strlen($t) >= 2));
-        $nameTokens = array_values(array_filter($rawTokens, fn (string $t): bool => !in_array($t, self::STOP_WORDS, true)));
+        $nameTokens = array_values(array_filter($rawTokens, fn (string $t): bool => ! in_array($t, self::STOP_WORDS, true)));
 
         // Nếu không còn từ khóa nào khác ngoài tên thành phố (VD: "tìm phòng Đà Nẵng", "khách sạn Phú Quốc"), đây là tìm theo thành phố
         if ($matchedLocationKeyword !== null) {
             $locWords = explode(' ', $matchedLocationKeyword);
-            $nonLocTokens = array_values(array_filter($nameTokens, fn (string $t): bool => !in_array($t, $locWords, true)));
+            $nonLocTokens = array_values(array_filter($nameTokens, fn (string $t): bool => ! in_array($t, $locWords, true)));
             if (empty($nonLocTokens)) {
                 $nameTokens = [];
                 $hasExplicitLocationPrep = true;
@@ -910,22 +917,22 @@ class ChatbotKnowledgeService
         $parsed['is_room_browse'] = true;
         $parsed['name_tokens'] = [];
 
-        if (!empty($explicit['keyword'])) {
+        if (! empty($explicit['keyword'])) {
             $kwNorm = $this->normalizeText((string) $explicit['keyword']);
             $kwTokens = array_values(array_filter(
                 preg_split('/\s+/', $kwNorm) ?: [],
-                fn (string $t): bool => strlen($t) >= 2 && !in_array($t, self::STOP_WORDS, true)
+                fn (string $t): bool => strlen($t) >= 2 && ! in_array($t, self::STOP_WORDS, true)
             ));
             $parsed['name_tokens'] = $kwTokens;
         }
 
-        if (!empty($explicit['location'])) {
+        if (! empty($explicit['location'])) {
             $locNorm = $this->normalizeText((string) $explicit['location']);
             $aliases = self::LOCATION_ALIASES;
             foreach ($allRooms as $r) {
                 $cityPart = trim(explode(',', (string) ($r['location'] ?? ''))[0]);
                 $cNorm = $this->normalizeText($cityPart);
-                if (strlen($cNorm) >= 3 && !isset($aliases[$cNorm])) {
+                if (strlen($cNorm) >= 3 && ! isset($aliases[$cNorm])) {
                     $aliases[$cNorm] = [$cNorm];
                 }
             }
@@ -938,7 +945,7 @@ class ChatbotKnowledgeService
             $parsed['has_explicit_location_prep'] = false;
         }
 
-        $parsed['category'] = !empty($explicit['category']) ? (string) $explicit['category'] : null;
+        $parsed['category'] = ! empty($explicit['category']) ? (string) $explicit['category'] : null;
 
         $priceRange = (string) ($explicit['price_range'] ?? '');
         $parsed['min_price'] = null;
@@ -958,12 +965,12 @@ class ChatbotKnowledgeService
             $parsed['min_price'] = 8000000;
         }
 
-        $parsed['min_capacity'] = !empty($explicit['min_capacity']) ? (int) $explicit['min_capacity'] : null;
-        $parsed['voucher'] = !empty($explicit['voucher']) ? strtoupper((string) $explicit['voucher']) : null;
-        $parsed['only_available'] = !empty($explicit['only_available']);
+        $parsed['min_capacity'] = ! empty($explicit['min_capacity']) ? (int) $explicit['min_capacity'] : null;
+        $parsed['voucher'] = ! empty($explicit['voucher']) ? strtoupper((string) $explicit['voucher']) : null;
+        $parsed['only_available'] = ! empty($explicit['only_available']);
 
         $parsed['feature_groups'] = [];
-        if (!empty($explicit['feature'])) {
+        if (! empty($explicit['feature'])) {
             $map = $this->getFeatureSynonymsMap();
             $featKey = (string) $explicit['feature'];
             if (isset($map[$featKey])) {
@@ -989,29 +996,29 @@ class ChatbotKnowledgeService
     protected function buildFilterSummary(array $parsed): string
     {
         $parts = [];
-        if (!empty($parsed['name_tokens'])) {
-            $parts[] = 'Từ khóa: ' . implode(' ', $parsed['name_tokens']);
+        if (! empty($parsed['name_tokens'])) {
+            $parts[] = 'Từ khóa: '.implode(' ', $parsed['name_tokens']);
         }
-        if (!empty($parsed['location'])) {
-            $parts[] = 'Địa điểm: ' . $parsed['location'];
+        if (! empty($parsed['location'])) {
+            $parts[] = 'Địa điểm: '.$parsed['location'];
         }
-        if (!empty($parsed['category'])) {
-            $parts[] = 'Phân khúc: ' . $parsed['category'];
+        if (! empty($parsed['category'])) {
+            $parts[] = 'Phân khúc: '.$parsed['category'];
         }
         if ($parsed['min_price'] !== null && $parsed['max_price'] !== null) {
-            $parts[] = 'Giá: ' . number_format((int) $parsed['min_price'], 0, ',', '.') . 'đ - ' . number_format((int) $parsed['max_price'], 0, ',', '.') . 'đ';
+            $parts[] = 'Giá: '.number_format((int) $parsed['min_price'], 0, ',', '.').'đ - '.number_format((int) $parsed['max_price'], 0, ',', '.').'đ';
         } elseif ($parsed['max_price'] !== null) {
-            $parts[] = 'Giá: ≤ ' . number_format((int) $parsed['max_price'], 0, ',', '.') . 'đ';
+            $parts[] = 'Giá: ≤ '.number_format((int) $parsed['max_price'], 0, ',', '.').'đ';
         } elseif ($parsed['min_price'] !== null) {
-            $parts[] = 'Giá: ≥ ' . number_format((int) $parsed['min_price'], 0, ',', '.') . 'đ';
+            $parts[] = 'Giá: ≥ '.number_format((int) $parsed['min_price'], 0, ',', '.').'đ';
         }
-        if (!empty($parsed['min_capacity'])) {
-            $parts[] = 'Từ ' . $parsed['min_capacity'] . ' khách';
+        if (! empty($parsed['min_capacity'])) {
+            $parts[] = 'Từ '.$parsed['min_capacity'].' khách';
         }
-        if (!empty($parsed['voucher'])) {
-            $parts[] = 'Mã: ' . $parsed['voucher'];
+        if (! empty($parsed['voucher'])) {
+            $parts[] = 'Mã: '.$parsed['voucher'];
         }
-        if (!empty($parsed['feature_groups'])) {
+        if (! empty($parsed['feature_groups'])) {
             $featLabels = [
                 'bien' => 'View biển',
                 'nui' => 'View núi',
@@ -1028,7 +1035,7 @@ class ChatbotKnowledgeService
                 $parts[] = $featLabels[$fk] ?? $fk;
             }
         }
-        if (!empty($parsed['only_available'])) {
+        if (! empty($parsed['only_available'])) {
             $parts[] = 'Còn phòng trống';
         }
         if ($parsed['sort_price'] === 'asc') {
@@ -1050,29 +1057,29 @@ class ChatbotKnowledgeService
     protected function applyStructuredFilters(array $rooms, array $parsed, bool $includeFeatures = true): array
     {
         return array_values(array_filter($rooms, function (array $room) use ($parsed, $includeFeatures): bool {
-            if (!empty($parsed['location_terms'])) {
+            if (! empty($parsed['location_terms'])) {
                 $locText = $room['_norm_location'] ?? '';
                 $locHit = false;
                 foreach ($parsed['location_terms'] as $term) {
-                    if (preg_match('/\b' . preg_quote($term, '/') . '\b/', $locText)) {
+                    if (preg_match('/\b'.preg_quote($term, '/').'\b/', $locText)) {
                         $locHit = true;
                         break;
                     }
                 }
-                if (!$locHit) {
+                if (! $locHit) {
                     return false;
                 }
             }
 
-            if (!empty($parsed['category']) && ($room['category'] ?? '') !== $parsed['category']) {
+            if (! empty($parsed['category']) && ($room['category'] ?? '') !== $parsed['category']) {
                 return false;
             }
 
-            if (!empty($parsed['voucher']) && strtoupper((string) ($room['voucher']['code'] ?? '')) !== strtoupper((string) $parsed['voucher'])) {
+            if (! empty($parsed['voucher']) && strtoupper((string) ($room['voucher']['code'] ?? '')) !== strtoupper((string) $parsed['voucher'])) {
                 return false;
             }
 
-            if (!empty($parsed['only_available'])) {
+            if (! empty($parsed['only_available'])) {
                 $totalPhys = (int) ($room['total_physical_rooms'] ?? 0);
                 $availCount = (int) ($room['available_rooms_count'] ?? 0);
                 if ($totalPhys > 0 && $availCount <= 0) {
@@ -1092,22 +1099,22 @@ class ChatbotKnowledgeService
                 return false;
             }
 
-            if ($includeFeatures && !empty($parsed['feature_groups'])) {
-                $fullText = ($room['_norm_view'] ?? '') . ' '
-                    . ($room['_norm_bed'] ?? '') . ' '
-                    . ($room['_norm_amenities'] ?? '') . ' '
-                    . ($room['_norm_name'] ?? '') . ' '
-                    . ($room['_norm_description'] ?? '');
+            if ($includeFeatures && ! empty($parsed['feature_groups'])) {
+                $fullText = ($room['_norm_view'] ?? '').' '
+                    .($room['_norm_bed'] ?? '').' '
+                    .($room['_norm_amenities'] ?? '').' '
+                    .($room['_norm_name'] ?? '').' '
+                    .($room['_norm_description'] ?? '');
 
                 foreach ($parsed['feature_groups'] as $synonyms) {
                     $hit = false;
                     foreach ($synonyms as $syn) {
-                        if (preg_match('/\b' . preg_quote($syn, '/') . '\b/', $fullText)) {
+                        if (preg_match('/\b'.preg_quote($syn, '/').'\b/', $fullText)) {
                             $hit = true;
                             break;
                         }
                     }
-                    if (!$hit) {
+                    if (! $hit) {
                         return false;
                     }
                 }
@@ -1128,9 +1135,9 @@ class ChatbotKnowledgeService
     protected function relaxStructuredFilters(array $pool, array $parsed): array
     {
         // Thử bỏ điều kiện tiện ích/view trước
-        if (!empty($parsed['feature_groups'])) {
+        if (! empty($parsed['feature_groups'])) {
             $attempt = $this->applyStructuredFilters($pool, $parsed, false);
-            if (!empty($attempt)) {
+            if (! empty($attempt)) {
                 return [
                     'rooms' => $attempt,
                     'note' => 'Chưa có phòng khớp đầy đủ toàn bộ tiện ích phụ, em hiển thị các phòng phù hợp nhất theo địa điểm/mức giá của quý khách.',
@@ -1139,14 +1146,14 @@ class ChatbotKnowledgeService
         }
 
         // Thử giữ địa điểm + sức chứa, bỏ giới hạn giá/phân khúc chặt
-        if (!empty($parsed['location_terms'])) {
+        if (! empty($parsed['location_terms'])) {
             $locOnly = $parsed;
             $locOnly['category'] = null;
             $locOnly['min_price'] = null;
             $locOnly['max_price'] = null;
             $locOnly['feature_groups'] = [];
             $attempt = $this->applyStructuredFilters($pool, $locOnly, false);
-            if (!empty($attempt)) {
+            if (! empty($attempt)) {
                 return [
                     'rooms' => $attempt,
                     'note' => 'Hiện chưa có phòng đúng toàn bộ mức giá/phân khúc yêu cầu tại khu vực này, em gửi các lựa chọn gần nhất tại cùng địa điểm để quý khách tham khảo.',
@@ -1169,9 +1176,9 @@ class ChatbotKnowledgeService
     {
         $tokens = $parsed['name_tokens'];
         $rawNamePhrase = trim((string) ($parsed['raw_name_phrase'] ?? ''));
-        $locWords = !empty($parsed['location']) ? explode(' ', $parsed['location']) : [];
-        $coreTokens = !empty($locWords)
-            ? array_values(array_filter($tokens, fn (string $t): bool => !in_array($t, $locWords, true)))
+        $locWords = ! empty($parsed['location']) ? explode(' ', $parsed['location']) : [];
+        $coreTokens = ! empty($locWords)
+            ? array_values(array_filter($tokens, fn (string $t): bool => ! in_array($t, $locWords, true)))
             : $tokens;
         if (empty($coreTokens)) {
             $coreTokens = $tokens;
@@ -1196,27 +1203,27 @@ class ChatbotKnowledgeService
                 $nameScore += 3000.0;
                 $exactHit = true;
                 $isFullMatch = true;
-            } elseif ($rawNamePhrase !== '' && strlen($rawNamePhrase) >= 5 && preg_match('/\b' . preg_quote($rawNamePhrase, '/') . '\b/', $normName)) {
+            } elseif ($rawNamePhrase !== '' && strlen($rawNamePhrase) >= 5 && preg_match('/\b'.preg_quote($rawNamePhrase, '/').'\b/', $normName)) {
                 $nameScore += 1800.0;
                 $exactHit = true;
                 $isFullMatch = true;
             }
 
-            if (!empty($exactPhrase) && preg_match('/\b' . preg_quote($exactPhrase, '/') . '\b/', $normName)) {
+            if (! empty($exactPhrase) && preg_match('/\b'.preg_quote($exactPhrase, '/').'\b/', $normName)) {
                 $nameScore += 700.0;
                 $exactHit = true;
-            } elseif (!empty($corePhrase) && preg_match('/\b' . preg_quote($corePhrase, '/') . '\b/', $normName)) {
+            } elseif (! empty($corePhrase) && preg_match('/\b'.preg_quote($corePhrase, '/').'\b/', $normName)) {
                 $nameScore += 550.0;
                 $exactHit = true;
             }
 
             // Bigrams trong tên phòng
             for ($i = 0; $i < count($tokens) - 1; $i++) {
-                $bigram = $tokens[$i] . ' ' . $tokens[$i + 1];
-                if (preg_match('/\b' . preg_quote($bigram, '/') . '\b/', $normName)) {
+                $bigram = $tokens[$i].' '.$tokens[$i + 1];
+                if (preg_match('/\b'.preg_quote($bigram, '/').'\b/', $normName)) {
                     $nameScore += 220.0;
                 }
-                if ($normHotelPart !== '' && preg_match('/\b' . preg_quote($bigram, '/') . '\b/', $normHotelPart)) {
+                if ($normHotelPart !== '' && preg_match('/\b'.preg_quote($bigram, '/').'\b/', $normHotelPart)) {
                     $nameScore += 240.0;
                 }
             }
@@ -1225,12 +1232,12 @@ class ChatbotKnowledgeService
             $matchedAllWords = 0;
 
             foreach ($tokens as $t) {
-                $isWordInName = (bool) preg_match('/\b' . preg_quote($t, '/') . '\b/', $normName);
+                $isWordInName = (bool) preg_match('/\b'.preg_quote($t, '/').'\b/', $normName);
                 $isSubInName = strlen($t) >= 4 && str_contains($normName, $t);
 
                 if ($isWordInName) {
                     $nameScore += 120.0;
-                    if ($normHotelPart !== '' && preg_match('/\b' . preg_quote($t, '/') . '\b/', $normHotelPart)) {
+                    if ($normHotelPart !== '' && preg_match('/\b'.preg_quote($t, '/').'\b/', $normHotelPart)) {
                         $nameScore += 160.0;
                     }
                     $matchedAllWords++;
@@ -1267,8 +1274,8 @@ class ChatbotKnowledgeService
             if ($preferredRoomId !== null && (int) $room['id'] === $preferredRoomId) {
                 $totalScore += 220.0;
             }
-            if (!empty($parsed['location_terms'])) {
-                $locText = $normLoc . ' ' . $normName;
+            if (! empty($parsed['location_terms'])) {
+                $locText = $normLoc.' '.$normName;
                 foreach ($parsed['location_terms'] as $term) {
                     if (str_contains($locText, $term)) {
                         $totalScore += 180.0;
@@ -1276,7 +1283,7 @@ class ChatbotKnowledgeService
                     }
                 }
             }
-            if (!empty($parsed['category']) && ($room['category'] ?? '') === $parsed['category']) {
+            if (! empty($parsed['category']) && ($room['category'] ?? '') === $parsed['category']) {
                 $totalScore += 60.0;
             }
             if ($parsed['min_capacity'] !== null && (int) $room['capacity'] >= (int) $parsed['min_capacity']) {
@@ -1297,8 +1304,8 @@ class ChatbotKnowledgeService
 
         // Nếu có phòng khớp đầy đủ 100% tên thương hiệu + hạng phòng, loại bỏ các phòng chỉ khớp một phần tên đuôi (tránh lẫn giữa 700 phòng)
         if (empty($parsed['wants_plural_list'])) {
-            $fullMatches = array_values(array_filter($results, fn (array $item): bool => !empty($item['is_full_match'])));
-            if (!empty($fullMatches)) {
+            $fullMatches = array_values(array_filter($results, fn (array $item): bool => ! empty($item['is_full_match'])));
+            if (! empty($fullMatches)) {
                 $results = $fullMatches;
             }
         }
@@ -1333,31 +1340,31 @@ class ChatbotKnowledgeService
         $score = 0.0;
 
         $exactPhrase = implode(' ', $keyTokens);
-        if (!empty($exactPhrase) && preg_match('/\b' . preg_quote($exactPhrase, '/') . '\b/', $normName)) {
+        if (! empty($exactPhrase) && preg_match('/\b'.preg_quote($exactPhrase, '/').'\b/', $normName)) {
             $score += 600.0;
         }
 
         for ($i = 0; $i < count($keyTokens) - 1; $i++) {
-            $bigram = $keyTokens[$i] . ' ' . $keyTokens[$i + 1];
-            if (preg_match('/\b' . preg_quote($bigram, '/') . '\b/', $normName)) {
+            $bigram = $keyTokens[$i].' '.$keyTokens[$i + 1];
+            if (preg_match('/\b'.preg_quote($bigram, '/').'\b/', $normName)) {
                 $score += 180.0;
             }
         }
 
         $matchedTokenCount = 0;
         foreach ($keyTokens as $t) {
-            if (preg_match('/\b' . preg_quote($t, '/') . '\b/', $normName)) {
+            if (preg_match('/\b'.preg_quote($t, '/').'\b/', $normName)) {
                 $score += 100.0;
                 $matchedTokenCount++;
             } elseif (strlen($t) >= 4 && str_contains($normName, $t)) {
                 $score += 45.0;
                 $matchedTokenCount++;
-            } elseif (preg_match('/\b' . preg_quote($t, '/') . '\b/', $normLoc)) {
+            } elseif (preg_match('/\b'.preg_quote($t, '/').'\b/', $normLoc)) {
                 $score += 20.0;
             }
         }
 
-        if (!empty($keyTokens) && $matchedTokenCount === count($keyTokens)) {
+        if (! empty($keyTokens) && $matchedTokenCount === count($keyTokens)) {
             $score += 400.0;
         }
 
@@ -1414,8 +1421,8 @@ class ChatbotKnowledgeService
      */
     protected function pickTopRooms(array $allRooms, int $limit, array $excludeIds = []): array
     {
-        $pool = !empty($excludeIds)
-            ? array_values(array_filter($allRooms, fn (array $r): bool => !in_array((int) $r['id'], $excludeIds, true)))
+        $pool = ! empty($excludeIds)
+            ? array_values(array_filter($allRooms, fn (array $r): bool => ! in_array((int) $r['id'], $excludeIds, true)))
             : $allRooms;
 
         if (empty($pool)) {
@@ -1476,7 +1483,7 @@ class ChatbotKnowledgeService
             }
         }
 
-        if (!$hasServiceIntent) {
+        if (! $hasServiceIntent) {
             return [];
         }
 
@@ -1506,11 +1513,11 @@ class ChatbotKnowledgeService
      */
     protected function loadRoomsFromJsonFallback(): array
     {
-        $jsonPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'crawled_hotels.json';
-        if (!file_exists($jsonPath) && function_exists('app') && app()->bound('path.base')) {
+        $jsonPath = dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'crawled_hotels.json';
+        if (! file_exists($jsonPath) && function_exists('app') && app()->bound('path.base')) {
             $jsonPath = base_path('crawled_hotels.json');
         }
-        if (!file_exists($jsonPath)) {
+        if (! file_exists($jsonPath)) {
             return [];
         }
 
@@ -1547,12 +1554,12 @@ class ChatbotKnowledgeService
                 'price_per_day' => $price,
                 'price_per_week' => $priceWeek,
                 'price_per_month' => $priceMonth,
-                'price_formatted' => number_format($price, 0, ',', '.') . 'đ/đêm',
-                'price_week_formatted' => number_format($priceWeek, 0, ',', '.') . 'đ/tuần',
-                'price_month_formatted' => number_format($priceMonth, 0, ',', '.') . 'đ/tháng',
+                'price_formatted' => number_format($price, 0, ',', '.').'đ/đêm',
+                'price_week_formatted' => number_format($priceWeek, 0, ',', '.').'đ/tuần',
+                'price_month_formatted' => number_format($priceMonth, 0, ',', '.').'đ/tháng',
                 'capacity' => (int) ($h['capacity'] ?? 2),
                 'bed_type' => $bedType,
-                'size' => $sizeSqm . ' m²',
+                'size' => $sizeSqm.' m²',
                 'size_sqm' => $sizeSqm,
                 'view' => $view,
                 'amenities' => $amenities,
@@ -1561,7 +1568,7 @@ class ChatbotKnowledgeService
                 'image' => $this->normalizeImageUrl((string) ($h['image'] ?? ''), $id),
                 'fallback_image' => $this->getFallbackImageById($id),
                 'voucher' => $this->resolveVoucherForRoom($id, $name),
-                'url' => '/rooms/' . $id,
+                'url' => '/rooms/'.$id,
                 'room_numbers' => [],
                 'available_rooms_count' => 3,
                 'total_physical_rooms' => 3,
@@ -1633,8 +1640,8 @@ class ChatbotKnowledgeService
 
             $roomNums = array_values(array_filter(array_map('strval', $r['room_numbers'] ?? [])));
             $roomNumsPreview = array_slice($roomNums, 0, 5);
-            $roomNumbersText = !empty($roomNumsPreview)
-                ? implode(', ', $roomNumsPreview) . (count($roomNums) > 5 ? ' (+' . (count($roomNums) - 5) . ')' : '')
+            $roomNumbersText = ! empty($roomNumsPreview)
+                ? implode(', ', $roomNumsPreview).(count($roomNums) > 5 ? ' (+'.(count($roomNums) - 5).')' : '')
                 : '';
 
             $cards[] = [
@@ -1642,8 +1649,8 @@ class ChatbotKnowledgeService
                 'name' => $name,
                 'category' => (string) ($r['category'] ?? 'Tiêu chuẩn'),
                 'location' => (string) ($r['location'] ?? 'Việt Nam'),
-                'price_formatted' => number_format($price, 0, ',', '.') . 'đ',
-                'orig_price_formatted' => number_format($origPrice, 0, ',', '.') . 'đ',
+                'price_formatted' => number_format($price, 0, ',', '.').'đ',
+                'orig_price_formatted' => number_format($origPrice, 0, ',', '.').'đ',
                 'capacity' => (int) ($r['capacity'] ?? 2),
                 'bed_type' => (string) ($r['bed_type'] ?? '1 Giường Đôi Lớn'),
                 'size' => (string) ($r['size'] ?? '35 m²'),
@@ -1658,7 +1665,7 @@ class ChatbotKnowledgeService
                 'image' => $image,
                 'fallback_image' => $this->getFallbackImageById($id),
                 'voucher' => $voucher,
-                'url' => (string) ($r['url'] ?? ('/rooms/' . $id)),
+                'url' => (string) ($r['url'] ?? ('/rooms/'.$id)),
             ];
         }
 
@@ -1679,7 +1686,7 @@ class ChatbotKnowledgeService
             return $trimmed;
         }
 
-        return '/' . ltrim($trimmed, '/');
+        return '/'.ltrim($trimmed, '/');
     }
 
     /**

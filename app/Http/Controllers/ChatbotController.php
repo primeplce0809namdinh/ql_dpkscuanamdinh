@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Guest;
 use App\Models\Invoice;
+use App\Models\Notification;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\Room;
@@ -50,7 +51,7 @@ class ChatbotController extends Controller
             'message.max' => 'Câu hỏi tối đa 1000 ký tự.',
         ]);
 
-        $explicitFilters = !empty($data['filters']) && is_array($data['filters']) ? $data['filters'] : null;
+        $explicitFilters = ! empty($data['filters']) && is_array($data['filters']) ? $data['filters'] : null;
         $rawMessage = trim((string) ($data['message'] ?? ''));
         if ($rawMessage === '' && empty($explicitFilters)) {
             return response()->json([
@@ -84,10 +85,10 @@ class ChatbotController extends Controller
                 if (Schema::hasColumn('reservations', 'user_id')) {
                     $query->where(function ($q) use ($user) {
                         $q->where('user_id', $user->id)
-                          ->orWhereHas('guest', fn($g) => $g->where('email', $user->email));
+                            ->orWhereHas('guest', fn ($g) => $g->where('email', $user->email));
                     });
                 } else {
-                    $query->whereHas('guest', fn($g) => $g->where('email', $user->email));
+                    $query->whereHas('guest', fn ($g) => $g->where('email', $user->email));
                 }
 
                 $latestRes = $query->with(['reservationRooms.room.roomType'])
@@ -106,7 +107,7 @@ class ChatbotController extends Controller
                     ];
                 }
             } catch (Throwable $e) {
-                Log::warning('Chatbot context booking error: ' . $e->getMessage());
+                Log::warning('Chatbot context booking error: '.$e->getMessage());
             }
         }
 
@@ -114,7 +115,7 @@ class ChatbotController extends Controller
         $pendingBooking = session('pending_booking');
         $lowerMsg = mb_strtolower($data['message']);
 
-        if ($pendingBooking && !$explicitFilters && preg_match('/(?:cập nhật giờ|đổi giờ|giờ nhận phòng|giờ trả phòng)/iu', $data['message'])) {
+        if ($pendingBooking && ! $explicitFilters && preg_match('/(?:cập nhật giờ|đổi giờ|giờ nhận phòng|giờ trả phòng)/iu', $data['message'])) {
             $parsedTimes = $this->extractCustomTimes($data['message']);
             if ($parsedTimes['has_custom_times']) {
                 $curIn = Carbon::parse($pendingBooking['check_in'])->timezone('Asia/Ho_Chi_Minh');
@@ -139,46 +140,49 @@ class ChatbotController extends Controller
                 $inFull = $curIn->format('H:i - d/m/Y');
                 $outFull = $curOut->format('H:i - d/m/Y');
                 $nights = (int) ($pendingBooking['nights'] ?? 1);
-                $totalPriceFmt = number_format((float) ($pendingBooking['total_price'] ?? 0), 0, ',', '.') . 'đ';
-                $depositPriceFmt = number_format((float) ($pendingBooking['deposit_price'] ?? 0), 0, ',', '.') . 'đ';
-                $remainPriceFmt = number_format((float) (($pendingBooking['total_price'] ?? 0) - ($pendingBooking['deposit_price'] ?? 0)), 0, ',', '.') . 'đ';
+                $totalPriceFmt = number_format((float) ($pendingBooking['total_price'] ?? 0), 0, ',', '.').'đ';
+                $depositPriceFmt = number_format((float) ($pendingBooking['deposit_price'] ?? 0), 0, ',', '.').'đ';
+                $remainPriceFmt = number_format((float) (($pendingBooking['total_price'] ?? 0) - ($pendingBooking['deposit_price'] ?? 0)), 0, ',', '.').'đ';
 
-                $cards = !empty($pendingBooking['room']) ? $knowledge->formatCardsForUi([$pendingBooking['room']], 1) : [];
+                $cards = ! empty($pendingBooking['room']) ? $knowledge->formatCardsForUi([$pendingBooking['room']], 1) : [];
                 $reply = "✅ Em đã cập nhật giờ nhận & trả phòng cho đơn dự kiến của quý khách:\n\n"
-                    . "⏰ Thời gian lưu trú mới: Nhận phòng {$inFull} → Trả phòng {$outFull} ({$nights} đêm)\n"
-                    . "• Tổng chi phí (100%): {$totalPriceFmt} | Đặt cọc trước (50%): {$depositPriceFmt} (Còn lại {$remainPriceFmt} thanh toán khi nhận phòng)\n\n"
-                    . "[TIME_PICKER: {$inTimeStr} | {$outTimeStr}]\n\n"
-                    . "Quý khách chọn hình thức thanh toán bên dưới để em chốt đơn ngay nhé:\n\n"
-                    . "[BUTTON: Có (Đặt cọc 50%: {$depositPriceFmt}) | Tôi chọn Có: đặt cọc trước {$depositPriceFmt}]\n"
-                    . "[BUTTON: Không (Thanh toán 1 lần {$totalPriceFmt}) | Tôi chọn Không: thanh toán 1 lần {$totalPriceFmt}]";
+                    ."⏰ Thời gian lưu trú mới: Nhận phòng {$inFull} → Trả phòng {$outFull} ({$nights} đêm)\n"
+                    ."• Tổng chi phí (100%): {$totalPriceFmt} | Đặt cọc trước (50%): {$depositPriceFmt} (Còn lại {$remainPriceFmt} thanh toán khi nhận phòng)\n\n"
+                    ."[TIME_PICKER: {$inTimeStr} | {$outTimeStr}]\n\n"
+                    ."Quý khách chọn hình thức thanh toán bên dưới để em chốt đơn ngay nhé:\n\n"
+                    ."[BUTTON: Có (Đặt cọc 50%: {$depositPriceFmt}) | Tôi chọn Có: đặt cọc trước {$depositPriceFmt}]\n"
+                    ."[BUTTON: Không (Thanh toán 1 lần {$totalPriceFmt}) | Tôi chọn Không: thanh toán 1 lần {$totalPriceFmt}]";
 
                 return $this->respondWithHistory($data['message'], $reply, $cards);
             }
         }
 
-        $isDepositChoice = !$explicitFilters && (preg_match('/(?:^|\b|\s)(?:có|chọn có|đặt cọc|tiền cọc|cọc trước|trả trước|cọc\s*50%)(?:\b|\s|$)/iu', $data['message']) || str_contains($lowerMsg, 'đặt cọc trước') || str_contains($lowerMsg, 'tôi chọn có'));
-        $isFullPayChoice = !$explicitFilters && (preg_match('/(?:^|\b|\s)(?:không|chọn không|thanh toán 1 lần|trả 1 lần|thanh toán hết|trả hết|toàn bộ|100%)(?:\b|\s|$)/iu', $data['message']) || str_contains($lowerMsg, 'thanh toán 1 lần') || str_contains($lowerMsg, 'tôi chọn không'));
+        $isDepositChoice = ! $explicitFilters && (preg_match('/(?:^|\b|\s)(?:có|chọn có|đặt cọc|tiền cọc|cọc trước|trả trước|cọc\s*50%)(?:\b|\s|$)/iu', $data['message']) || str_contains($lowerMsg, 'đặt cọc trước') || str_contains($lowerMsg, 'tôi chọn có'));
+        $isFullPayChoice = ! $explicitFilters && (preg_match('/(?:^|\b|\s)(?:không|chọn không|thanh toán 1 lần|trả 1 lần|thanh toán hết|trả hết|toàn bộ|100%)(?:\b|\s|$)/iu', $data['message']) || str_contains($lowerMsg, 'thanh toán 1 lần') || str_contains($lowerMsg, 'tôi chọn không'));
 
         if ($pendingBooking && ($isDepositChoice || $isFullPayChoice)) {
             $isDeposit = $isDepositChoice;
-            if (!$user) {
+            if (! $user) {
                 $choiceLabel = $isDeposit ? 'Đặt cọc 50%' : 'Thanh toán 1 lần 100%';
-                $reply = "Dạ, em đã ghi nhận lựa chọn hình thức [{$choiceLabel}] cho phòng " . ($pendingBooking['room']['name'] ?? 'Khách sạn') . " của quý khách!\n\n"
-                    . "Theo quy định bắt buộc của hệ thống Khách Sạn 3 Miền, để em có thể kích hoạt tạo mã đơn chính thức gắn vào tài khoản của quý khách:\n"
-                    . "1. Đăng ký tài khoản: Quý khách tạo tài khoản mới tại trang /register\n"
-                    . "2. Đăng nhập: Sau đó sử dụng tài khoản vừa tạo để đăng nhập tại /login\n\n"
-                    . "Sau khi đăng nhập xong, quý khách chỉ cần nhắn lại 'Xác nhận đặt phòng " . ($pendingBooking['room']['name'] ?? '') . "' là em sẽ tạo đơn giữ phòng ngay lập tức cho quý khách ạ!";
+                $reply = "Dạ, em đã ghi nhận lựa chọn hình thức [{$choiceLabel}] cho phòng ".($pendingBooking['room']['name'] ?? 'Khách sạn')." của quý khách!\n\n"
+                    ."Theo quy định bắt buộc của hệ thống Khách Sạn 3 Miền, để em có thể kích hoạt tạo mã đơn chính thức gắn vào tài khoản của quý khách:\n"
+                    ."1. Đăng ký tài khoản: Quý khách tạo tài khoản mới tại trang /register\n"
+                    ."2. Đăng nhập: Sau đó sử dụng tài khoản vừa tạo để đăng nhập tại /login\n\n"
+                    ."Sau khi đăng nhập xong, quý khách chỉ cần nhắn lại 'Xác nhận đặt phòng ".($pendingBooking['room']['name'] ?? '')."' là em sẽ tạo đơn giữ phòng ngay lập tức cho quý khách ạ!";
+
                 return $this->respondWithHistory($data['message'], $reply);
             }
 
             try {
                 $bookingReply = $this->executeBookingWithPaymentChoice($user, $pendingBooking, $isDeposit);
                 session()->forget('pending_booking');
+
                 return $this->respondWithHistory($data['message'], $bookingReply);
             } catch (Throwable $e) {
-                Log::error('Chatbot executeBookingWithPaymentChoice error: ' . $e->getMessage());
+                Log::error('Chatbot executeBookingWithPaymentChoice error: '.$e->getMessage());
                 $fallbackReply = "Dạ, em đã ghi nhận yêu cầu đặt phòng của quý khách. Hệ thống đang xử lý, quý khách có thể bấm trực tiếp vào liên kết sau để xem chi tiết và hoàn tất đơn trong 30 giây ạ:\n"
-                    . "👉 Xem và đặt phòng: " . ($pendingBooking['room']['url'] ?? '/rooms/' . ($pendingBooking['room']['id'] ?? ''));
+                    .'👉 Xem và đặt phòng: '.($pendingBooking['room']['url'] ?? '/rooms/'.($pendingBooking['room']['id'] ?? ''));
+
                 return $this->respondWithHistory($data['message'], $fallbackReply);
             }
         }
@@ -186,31 +190,32 @@ class ChatbotController extends Controller
         // 3. TÌM KIẾM CHÍNH XÁC TRÊN TOÀN BỘ DỮ LIỆU PHÒNG TRONG CSDL (700+ HẠNG PHÒNG & PHÒNG VẬT LÝ)
         $excludeIds = session('last_suggested_room_ids', []);
         $lastMatchedSession = session('last_matched_room');
-        if (!empty($lastMatchedSession['id'])) {
+        if (! empty($lastMatchedSession['id'])) {
             $excludeIds[] = (int) $lastMatchedSession['id'];
         }
         $excludeIds = array_values(array_unique(array_filter(array_map('intval', $excludeIds))));
 
         $currentPageRoom = $this->resolveRoomFromReferer($request);
-        $preferredRoomId = !empty($currentPageRoom['id']) ? (int) $currentPageRoom['id'] : null;
+        $preferredRoomId = ! empty($currentPageRoom['id']) ? (int) $currentPageRoom['id'] : null;
 
         $searchResult = $knowledge->analyzeAndSearchRooms($data['message'], 15, $excludeIds, $explicitFilters, $preferredRoomId);
         $searchMode = $searchResult['mode'] ?? 'general';
         $relevantRooms = $searchResult['rooms'] ?? [];
         $filterSummary = $searchResult['filter_summary'] ?? '';
 
-        $isBooking = !$explicitFilters && $gemini->hasBookingIntent($data['message']);
-        $isContextual = !$explicitFilters && $gemini->isContextualBookingIntent($data['message']);
-        $isPriceInquiry = !$explicitFilters && $gemini->hasPriceInquiry($data['message']);
-        $isAmenitiesInquiry = !$explicitFilters && $gemini->hasAmenitiesInquiry($data['message']);
-        $isPolicyInquiry = !$explicitFilters && $gemini->hasPolicyInquiry($data['message']);
+        $isBooking = ! $explicitFilters && $gemini->hasBookingIntent($data['message']);
+        $isContextual = ! $explicitFilters && $gemini->isContextualBookingIntent($data['message']);
+        $hasContextualRef = ! $explicitFilters && $gemini->hasContextualRoomReference($data['message']);
+        $isPriceInquiry = ! $explicitFilters && $gemini->hasPriceInquiry($data['message']);
+        $isAmenitiesInquiry = ! $explicitFilters && $gemini->hasAmenitiesInquiry($data['message']);
+        $isPolicyInquiry = ! $explicitFilters && $gemini->hasPolicyInquiry($data['message']);
         $stayInfo = $this->parseStayDates($data['message']);
 
         // Nếu không tìm thấy phòng đúng tên/bộ lọc khách hàng yêu cầu -> KHÔNG đánh tráo sang phòng khác hoặc phòng cũ
         if ($searchMode === 'not_found') {
             session()->forget('pending_booking');
             $alternatives = $searchResult['alternatives'] ?? [];
-            $cards = !empty($alternatives) ? $knowledge->formatCardsForUi($alternatives, 3) : [];
+            $cards = ! empty($alternatives) ? $knowledge->formatCardsForUi($alternatives, 3) : [];
 
             $context = [
                 'user' => $userContext,
@@ -219,7 +224,7 @@ class ChatbotController extends Controller
                 'alternatives' => $alternatives,
                 'services' => $relevantServices ?: ($overview['services'] ?? []),
                 'current_page_room' => $currentPageRoom,
-                'ui_renders_cards' => !empty($cards),
+                'ui_renders_cards' => ! empty($cards),
                 'search_info' => [
                     'mode' => 'not_found',
                     'total_matched' => 0,
@@ -248,7 +253,7 @@ class ChatbotController extends Controller
         // Nếu người dùng tìm kiếm/lọc danh sách theo địa điểm, phân khúc, mức giá, sức chứa, view, voucher hoặc "phòng khác"
         if ($searchMode === 'search_list') {
             session()->forget(['pending_booking', 'last_matched_room']);
-            if (!empty($relevantRooms)) {
+            if (! empty($relevantRooms)) {
                 session(['last_suggested_room_ids' => array_slice(array_column($relevantRooms, 'id'), 0, 10)]);
             }
             $cards = $knowledge->formatCardsForUi($relevantRooms, 8);
@@ -259,7 +264,7 @@ class ChatbotController extends Controller
                 'rooms' => $relevantRooms,
                 'services' => $relevantServices ?: ($overview['services'] ?? []),
                 'current_page_room' => $currentPageRoom,
-                'ui_renders_cards' => !empty($cards),
+                'ui_renders_cards' => ! empty($cards),
                 'search_info' => [
                     'mode' => 'search_list',
                     'total_matched' => $searchResult['total_matched'] ?? count($relevantRooms),
@@ -285,22 +290,26 @@ class ChatbotController extends Controller
             return $this->respondWithHistory($data['message'], $gemini->cleanBotResponse($reply), $cards);
         }
 
-        // Xác định phòng cụ thể (khớp đích danh hoặc ngữ cảnh "đặt phòng này")
+        // Xác định phòng cụ thể (khớp đích danh hoặc ngữ cảnh "phòng đó / cái đầu tiên / đặt phòng này")
         $exactMatchedRoom = ($searchMode === 'exact_room') ? ($searchResult['best_room'] ?? null) : null;
 
-        if (!$exactMatchedRoom && $searchMode === 'general' && ($isContextual || $isBooking)) {
-            $contextRoom = $this->resolveActiveContextRoom($request, $history);
+        if (! $exactMatchedRoom && $searchMode === 'general' && ($hasContextualRef || $isContextual || $isBooking)) {
+            $contextRoom = $this->resolveActiveContextRoom($request, $history, $data['message']);
             if ($contextRoom) {
                 $exactMatchedRoom = $contextRoom;
                 $relevantRooms = [$contextRoom];
-                $isBooking = true;
+                $searchMode = 'exact_room';
             }
         }
 
-        // Nếu người dùng yêu cầu "đặt phòng này" nhưng chưa từng nhắc hoặc xem phòng nào trước đó
-        if ($isContextual && !$exactMatchedRoom) {
-            $reply = "Dạ, hiện tại em chưa rõ quý khách đang muốn đặt phòng tại khách sạn hoặc chi nhánh nào ạ.\n\n"
-                . "Quý khách vui lòng cho em biết tên khách sạn (ví dụ: Silk Path Sa Pa, Mường Thanh, Marriott...) hoặc địa điểm mong muốn (Sa Pa, Đà Nẵng, Nha Trang, Đà Lạt...), em sẽ tìm phòng và hỗ trợ đặt giữ phòng ngay cho quý khách nhé!";
+        // Nếu người dùng dùng đại từ ngữ cảnh nhưng chưa từng nhắc hoặc xem phòng nào trước đó
+        if (($isContextual || $hasContextualRef) && ! $exactMatchedRoom && $searchMode === 'general') {
+            $reply = $isContextual
+                ? "Dạ, hiện tại em chưa rõ quý khách đang muốn đặt phòng tại khách sạn hoặc chi nhánh nào ạ.\n\n"
+                    .'Quý khách vui lòng cho em biết tên khách sạn (ví dụ: Halina, La Casa, Peridot Grand...) hoặc địa điểm mong muốn (Sa Pa, Đà Nẵng, Nha Trang, Đà Lạt...), em sẽ tìm phòng và hỗ trợ đặt giữ phòng ngay cho quý khách nhé!'
+                : "Dạ, hiện tại em chưa rõ quý khách đang hỏi về phòng hoặc khách sạn nào ạ.\n\n"
+                    .'Quý khách vui lòng nhắn tên khách sạn (ví dụ: Halina, Silk Path Sa Pa, Mường Thanh...) để em kiểm tra chính xác thông tin và tiện nghi cho quý khách nhé!';
+
             return $this->respondWithHistory($data['message'], $reply);
         }
 
@@ -332,20 +341,20 @@ class ChatbotController extends Controller
                 $checkOutTimeStr = $checkOut->format('H:i');
                 $checkInFmt = $checkIn->format('H:i - d/m/Y');
                 $checkOutFmt = $checkOut->format('H:i - d/m/Y');
-                $unitPriceFmt = number_format($unitPrice, 0, ',', '.') . 'đ';
-                $totalPriceFmt = number_format($totalPrice, 0, ',', '.') . 'đ';
-                $depositPriceFmt = number_format($depositPrice, 0, ',', '.') . 'đ';
-                $remainPriceFmt = number_format($totalPrice - $depositPrice, 0, ',', '.') . 'đ';
+                $unitPriceFmt = number_format($unitPrice, 0, ',', '.').'đ';
+                $totalPriceFmt = number_format($totalPrice, 0, ',', '.').'đ';
+                $depositPriceFmt = number_format($depositPrice, 0, ',', '.').'đ';
+                $remainPriceFmt = number_format($totalPrice - $depositPrice, 0, ',', '.').'đ';
 
                 $reply = "Dạ, em gửi quý khách thẻ thông tin phòng kèm kế hoạch lưu trú và chi phí dự kiến:\n\n"
-                    . "📋 Chi tiết lưu trú & thanh toán:\n"
-                    . "• Nhận phòng: {$checkInFmt} → Trả phòng: {$checkOutFmt} ({$nights} đêm)\n"
-                    . "• Đơn giá: {$unitPriceFmt}/đêm | Tổng chi phí (100%): {$totalPriceFmt}\n"
-                    . "• Đặt cọc trước (50%): {$depositPriceFmt} (Còn lại {$remainPriceFmt} thanh toán khi nhận phòng)\n\n"
-                    . "[TIME_PICKER: {$checkInTimeStr} | {$checkOutTimeStr}]\n\n"
-                    . "Quý khách muốn đặt cọc trước ({$depositPriceFmt}) hay thanh toán 1 lần ({$totalPriceFmt}) ạ?\n\n"
-                    . "[BUTTON: Có (Đặt cọc 50%: {$depositPriceFmt}) | Tôi chọn Có: đặt cọc trước {$depositPriceFmt}]\n"
-                    . "[BUTTON: Không (Thanh toán 1 lần {$totalPriceFmt}) | Tôi chọn Không: thanh toán 1 lần {$totalPriceFmt}]";
+                    ."📋 Chi tiết lưu trú & thanh toán:\n"
+                    ."• Nhận phòng: {$checkInFmt} → Trả phòng: {$checkOutFmt} ({$nights} đêm)\n"
+                    ."• Đơn giá: {$unitPriceFmt}/đêm | Tổng chi phí (100%): {$totalPriceFmt}\n"
+                    ."• Đặt cọc trước (50%): {$depositPriceFmt} (Còn lại {$remainPriceFmt} thanh toán khi nhận phòng)\n\n"
+                    ."[TIME_PICKER: {$checkInTimeStr} | {$checkOutTimeStr}]\n\n"
+                    ."Quý khách muốn đặt cọc trước ({$depositPriceFmt}) hay thanh toán 1 lần ({$totalPriceFmt}) ạ?\n\n"
+                    ."[BUTTON: Có (Đặt cọc 50%: {$depositPriceFmt}) | Tôi chọn Có: đặt cọc trước {$depositPriceFmt}]\n"
+                    ."[BUTTON: Không (Thanh toán 1 lần {$totalPriceFmt}) | Tôi chọn Không: thanh toán 1 lần {$totalPriceFmt}]";
 
                 return $this->respondWithHistory($data['message'], $reply, $exactCards);
             }
@@ -355,7 +364,7 @@ class ChatbotController extends Controller
 
         // Nếu đang xem trang chi tiết phòng và hỏi về "phòng này" hoặc hỏi giá/tiện nghi/quy định trực tiếp trên trang phòng đó -> lấy đúng phòng đang mở
         $isSystemWidePriceAsk = (bool) preg_match('/\b(hệ thống|tất cả|bên bạn|khách sạn bạn|rẻ nhất|đắt nhất|khoảng giá|từ bao nhiêu)\b/iu', $lowerMsg);
-        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && (str_contains($lowerMsg, 'phòng này') || (($isPriceInquiry || $isAmenitiesInquiry || $isPolicyInquiry) && !$isSystemWidePriceAsk))) {
+        if ($searchMode === 'general' && empty($exactMatchedRoom) && $currentPageRoom && (str_contains($lowerMsg, 'phòng này') || (($isPriceInquiry || $isAmenitiesInquiry || $isPolicyInquiry) && ! $isSystemWidePriceAsk))) {
             $exactMatchedRoom = $currentPageRoom;
             $relevantRooms = [$currentPageRoom];
             session(['last_matched_room' => $currentPageRoom]);
@@ -371,7 +380,7 @@ class ChatbotController extends Controller
             'services' => $relevantServices ?: ($overview['services'] ?? []),
             'last_matched_room' => $exactMatchedRoom ?: $this->refreshRoomFromDatabase($lastMatchedSession),
             'current_page_room' => $currentPageRoom,
-            'ui_renders_cards' => !empty($cards),
+            'ui_renders_cards' => ! empty($cards),
             'search_info' => [
                 'mode' => $exactMatchedRoom ? 'exact_room' : $searchMode,
                 'total_matched' => $exactMatchedRoom ? 1 : ($searchResult['total_matched'] ?? count($relevantRooms)),
@@ -415,7 +424,7 @@ class ChatbotController extends Controller
                 return $this->formatRoomContextItem($rt);
             }
         } catch (Throwable $e) {
-            Log::warning('Chatbot refreshRoomFromDatabase error: ' . $e->getMessage());
+            Log::warning('Chatbot refreshRoomFromDatabase error: '.$e->getMessage());
         }
 
         return $roomData;
@@ -436,7 +445,7 @@ class ChatbotController extends Controller
                     return $this->formatRoomContextItem($rt);
                 }
             } catch (Throwable $e) {
-                Log::warning('Chatbot resolveRoomFromReferer error: ' . $e->getMessage());
+                Log::warning('Chatbot resolveRoomFromReferer error: '.$e->getMessage());
             }
         }
 
@@ -444,19 +453,46 @@ class ChatbotController extends Controller
     }
 
     /**
-     * Tìm phòng ngữ cảnh gần nhất (Session -> Lịch sử chat -> Referer) và làm mới từ CSDL.
+     * Tìm phòng ngữ cảnh gần nhất (Thứ tự danh sách vừa gợi ý -> Session -> Lịch sử chat -> Referer) và làm mới từ CSDL.
      *
      * @param  array<int, array<string, mixed>>  $history
      * @return array<string, mixed>|null
      */
-    protected function resolveActiveContextRoom(Request $request, array $history): ?array
+    protected function resolveActiveContextRoom(Request $request, array $history, ?string $message = null): ?array
     {
+        $suggestedIds = session('last_suggested_room_ids', []);
+        if (is_string($message) && $message !== '' && ! empty($suggestedIds)) {
+            $normMsg = mb_strtolower($message);
+            $targetIdx = null;
+            if (preg_match('/(?:cái|phòng|hạng phòng)?\s*(?:đầu tiên|thứ nhất|thứ 1|số 1)\b/iu', $normMsg)) {
+                $targetIdx = 0;
+            } elseif (preg_match('/(?:cái|phòng|hạng phòng)?\s*(?:thứ|số)\s*(\d+)\b/iu', $normMsg, $m)) {
+                $targetIdx = max(0, ((int) $m[1]) - 1);
+            } elseif (preg_match('/(?:cái|phòng|hạng phòng)?\s*cuối cùng\b/iu', $normMsg)) {
+                $targetIdx = count($suggestedIds) - 1;
+            }
+
+            if ($targetIdx !== null && isset($suggestedIds[$targetIdx])) {
+                $rt = RoomType::with('rooms')->find((int) $suggestedIds[$targetIdx]);
+                if ($rt) {
+                    return $this->formatRoomContextItem($rt);
+                }
+            }
+        }
+
         $contextRoom = $this->refreshRoomFromDatabase(session('last_matched_room'));
         if ($contextRoom) {
             return $contextRoom;
         }
 
-        if (!empty($history)) {
+        if (! empty($suggestedIds)) {
+            $rt = RoomType::with('rooms')->find((int) $suggestedIds[0]);
+            if ($rt) {
+                return $this->formatRoomContextItem($rt);
+            }
+        }
+
+        if (! empty($history)) {
             for ($i = count($history) - 1; $i >= 0; $i--) {
                 $item = $history[$i];
                 if (($item['role'] ?? '') === 'model') {
@@ -492,7 +528,7 @@ class ChatbotController extends Controller
             'price_per_day' => (int) $rt->price_per_day,
             'price_per_week' => (int) ($rt->price_per_week ?: ($rt->price_per_day * 6)),
             'price_per_month' => (int) ($rt->price_per_month ?: ($rt->price_per_day * 22)),
-            'price_formatted' => number_format((float) $rt->price_per_day, 0, ',', '.') . 'đ/đêm',
+            'price_formatted' => number_format((float) $rt->price_per_day, 0, ',', '.').'đ/đêm',
             'capacity' => (int) ($rt->capacity ?: 2),
             'bed_type' => (string) $rt->display_bed_type,
             'size' => (string) $rt->display_size,
@@ -506,7 +542,7 @@ class ChatbotController extends Controller
             'room_numbers' => $physicalRooms->pluck('room_number')->filter()->values()->toArray(),
             'available_rooms_count' => $physicalRooms->whereNotIn('status', ['OOO', 'Occupied'])->count(),
             'total_physical_rooms' => $physicalRooms->count(),
-            'url' => '/rooms/' . $rt->id,
+            'url' => '/rooms/'.$rt->id,
         ];
     }
 
@@ -516,8 +552,8 @@ class ChatbotController extends Controller
     protected function createAutoBooking(User $user, array $matchedRoom): string
     {
         $roomType = RoomType::with('rooms')->find($matchedRoom['id']);
-        if (!$roomType) {
-            return "Dạ, hiện tại không tìm thấy thông tin hạng phòng trong hệ thống. Quý khách vui lòng thử lại sau nhé!";
+        if (! $roomType) {
+            return 'Dạ, hiện tại không tìm thấy thông tin hạng phòng trong hệ thống. Quý khách vui lòng thử lại sau nhé!';
         }
 
         $checkIn = Carbon::tomorrow()->setTime(14, 0);
@@ -537,10 +573,10 @@ class ChatbotController extends Controller
         } else {
             // Kiểm tra phòng trống trong khoảng thời gian [checkIn, checkOut]
             $busyRoomIds = ReservationRoom::whereIn('room_id', $candidateRooms->pluck('id'))
-                ->whereHas('reservation', fn($q) => $q->whereIn('status', ['Pending', 'Confirmed', 'Checked-in']))
+                ->whereHas('reservation', fn ($q) => $q->whereIn('status', ['Pending', 'Confirmed', 'Checked-in']))
                 ->where(function ($q) use ($checkIn, $checkOut) {
                     $q->where('check_in_date', '<', $checkOut)
-                      ->where('check_out_date', '>', $checkIn);
+                        ->where('check_out_date', '>', $checkIn);
                 })
                 ->pluck('room_id')
                 ->toArray();
@@ -554,7 +590,7 @@ class ChatbotController extends Controller
                 ['email' => $user->email],
                 [
                     'name' => $user->name,
-                    'phone' => '09' . rand(10000000, 99999999),
+                    'phone' => '09'.rand(10000000, 99999999),
                     'notes' => 'Trợ lý ảo AI tự động đặt phòng theo yêu cầu của khách hàng',
                 ]
             );
@@ -596,12 +632,12 @@ class ChatbotController extends Controller
 
             $checkInFmt = $checkIn->format('d/m/Y');
             $checkOutFmt = $checkOut->format('d/m/Y');
-            $priceFmt = number_format($roomPrice, 0, ',', '.') . 'đ';
+            $priceFmt = number_format($roomPrice, 0, ',', '.').'đ';
 
             // Áp dụng lưu thông báo đặt phòng vào trong database
             try {
                 if (Schema::hasTable('notifications')) {
-                    \App\Models\Notification::create([
+                    Notification::create([
                         'user_id' => $user->id,
                         'reservation_id' => $reservation->id,
                         'type' => 'success',
@@ -611,22 +647,22 @@ class ChatbotController extends Controller
                         'is_read' => false,
                     ]);
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 //
             }
 
             return "🎉 DẠ TUYỆT VỜI! EM ĐÃ ĐẶT PHÒNG HỘ QUÝ KHÁCH THÀNH CÔNG!\n\n"
-                . "Thông tin chi tiết đơn đặt phòng mới của quý khách:\n"
-                . "• Mã đơn đặt phòng: #{$reservation->id}\n"
-                . "• Khách sạn & Hạng phòng: {$roomType->name}\n"
-                . "• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
-                . "• Thời gian lưu trú: 1 đêm (Nhận phòng từ 14:00 ngày {$checkInFmt} - Trả phòng trước 12:00 ngày {$checkOutFmt})\n"
-                . "• Tổng tiền tạm tính: {$priceFmt}\n"
-                . "• Tên khách hàng: {$user->name} ({$user->email})\n"
-                . "• Trạng thái đơn: Chờ xác nhận (Pending)\n\n"
-                . "👉 Quý khách có thể kiểm tra và theo dõi đơn ngay tại mục: Đặt chỗ của tôi (/my-bookings)\n"
-                . "👉 Hoặc xem lại chi tiết thông tin phòng tại: /rooms/{$roomType->id}\n\n"
-                . "Hình thức thanh toán: Quý khách có thể thanh toán trực tiếp tại quầy lễ tân khi làm thủ tục nhận phòng hoặc chuyển khoản ngân hàng TPBank với nội dung 'DPKS {$reservation->id}'. Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!";
+                ."Thông tin chi tiết đơn đặt phòng mới của quý khách:\n"
+                ."• Mã đơn đặt phòng: #{$reservation->id}\n"
+                ."• Khách sạn & Hạng phòng: {$roomType->name}\n"
+                ."• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
+                ."• Thời gian lưu trú: 1 đêm (Nhận phòng từ 14:00 ngày {$checkInFmt} - Trả phòng trước 12:00 ngày {$checkOutFmt})\n"
+                ."• Tổng tiền tạm tính: {$priceFmt}\n"
+                ."• Tên khách hàng: {$user->name} ({$user->email})\n"
+                ."• Trạng thái đơn: Chờ xác nhận (Pending)\n\n"
+                ."👉 Quý khách có thể kiểm tra và theo dõi đơn ngay tại mục: Đặt chỗ của tôi (/my-bookings)\n"
+                ."👉 Hoặc xem lại chi tiết thông tin phòng tại: /rooms/{$roomType->id}\n\n"
+                ."Hình thức thanh toán: Quý khách có thể thanh toán trực tiếp tại quầy lễ tân khi làm thủ tục nhận phòng hoặc chuyển khoản ngân hàng TPBank với nội dung 'DPKS {$reservation->id}'. Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!";
         });
     }
 
@@ -644,7 +680,7 @@ class ChatbotController extends Controller
 
         if (preg_match('/(?:nhận\s*(?:phòng)?|check[\s\-]*in|đến\s*lúc|từ)\s*(\d{1,2})(?:[:h](\d{2}))?/iu', $message, $mIn)) {
             $h = (int) $mIn[1];
-            $min = !empty($mIn[2]) ? (int) $mIn[2] : 0;
+            $min = ! empty($mIn[2]) ? (int) $mIn[2] : 0;
             if ($h >= 0 && $h <= 23 && $min >= 0 && $min <= 59) {
                 $inHour = $h;
                 $inMin = $min;
@@ -653,7 +689,7 @@ class ChatbotController extends Controller
 
         if (preg_match('/(?:trả\s*(?:phòng)?|check[\s\-]*out|về\s*lúc|đến)\s*(\d{1,2})(?:[:h](\d{2}))?/iu', $message, $mOut)) {
             $h = (int) $mOut[1];
-            $min = !empty($mOut[2]) ? (int) $mOut[2] : 0;
+            $min = ! empty($mOut[2]) ? (int) $mOut[2] : 0;
             if ($h >= 0 && $h <= 23 && $min >= 0 && $min <= 59) {
                 $outHour = $h;
                 $outMin = $min;
@@ -687,13 +723,17 @@ class ChatbotController extends Controller
         if (preg_match($pattern, $message, $m)) {
             $d1 = (int) $m[1];
             $m1 = (int) $m[2];
-            $y1 = !empty($m[3]) ? (int) $m[3] : $currentYear;
-            if ($y1 < 100) $y1 += 2000;
+            $y1 = ! empty($m[3]) ? (int) $m[3] : $currentYear;
+            if ($y1 < 100) {
+                $y1 += 2000;
+            }
 
             $d2 = (int) $m[4];
             $m2 = (int) $m[5];
-            $y2 = !empty($m[6]) ? (int) $m[6] : $y1;
-            if ($y2 < 100) $y2 += 2000;
+            $y2 = ! empty($m[6]) ? (int) $m[6] : $y1;
+            if ($y2 < 100) {
+                $y2 += 2000;
+            }
 
             try {
                 $checkIn = Carbon::create($y1, $m1, $d1, $inH, $inM, 0, 'Asia/Ho_Chi_Minh');
@@ -711,7 +751,8 @@ class ChatbotController extends Controller
                     'nights' => $nights,
                     'has_custom_dates' => true,
                 ];
-            } catch (Throwable $e) {}
+            } catch (Throwable $e) {
+            }
         }
 
         // Khớp số đêm (VD: 3 đêm, 2 đêm)
@@ -719,6 +760,7 @@ class ChatbotController extends Controller
             $nights = max(1, min(30, (int) $m[1]));
             $checkIn = Carbon::now('Asia/Ho_Chi_Minh')->addDay()->setTime($inH, $inM, 0);
             $checkOut = $checkIn->copy()->addDays($nights)->setTime($outH, $outM, 0);
+
             return [
                 'check_in' => $checkIn,
                 'check_out' => $checkOut,
@@ -729,6 +771,7 @@ class ChatbotController extends Controller
 
         $checkIn = Carbon::now('Asia/Ho_Chi_Minh')->addDay()->setTime($inH, $inM, 0);
         $checkOut = $checkIn->copy()->addDay()->setTime($outH, $outM, 0);
+
         return [
             'check_in' => $checkIn,
             'check_out' => $checkOut,
@@ -744,8 +787,8 @@ class ChatbotController extends Controller
     {
         $roomData = $pending['room'];
         $roomType = RoomType::with('rooms')->find($roomData['id']);
-        if (!$roomType) {
-            return "Dạ, hiện tại không tìm thấy thông tin hạng phòng trong hệ thống. Quý khách vui lòng thử lại sau nhé!";
+        if (! $roomType) {
+            return 'Dạ, hiện tại không tìm thấy thông tin hạng phòng trong hệ thống. Quý khách vui lòng thử lại sau nhé!';
         }
 
         $checkIn = Carbon::parse($pending['check_in']);
@@ -765,10 +808,10 @@ class ChatbotController extends Controller
             ]);
         } else {
             $busyRoomIds = ReservationRoom::whereIn('room_id', $candidateRooms->pluck('id'))
-                ->whereHas('reservation', fn($q) => $q->whereIn('status', ['Pending', 'Confirmed', 'Checked-in']))
+                ->whereHas('reservation', fn ($q) => $q->whereIn('status', ['Pending', 'Confirmed', 'Checked-in']))
                 ->where(function ($q) use ($checkIn, $checkOut) {
                     $q->where('check_in_date', '<', $checkOut)
-                      ->where('check_out_date', '>', $checkIn);
+                        ->where('check_out_date', '>', $checkIn);
                 })
                 ->pluck('room_id')
                 ->toArray();
@@ -781,8 +824,8 @@ class ChatbotController extends Controller
                 ['email' => $user->email],
                 [
                     'name' => $user->name,
-                    'phone' => '09' . rand(10000000, 99999999),
-                    'notes' => 'Trợ lý ảo AI tự động đặt phòng (' . ($isDeposit ? 'Đặt cọc 50%' : 'Thanh toán 100%') . ')',
+                    'phone' => '09'.rand(10000000, 99999999),
+                    'notes' => 'Trợ lý ảo AI tự động đặt phòng ('.($isDeposit ? 'Đặt cọc 50%' : 'Thanh toán 100%').')',
                 ]
             );
 
@@ -820,57 +863,58 @@ class ChatbotController extends Controller
 
             $checkInFmt = $checkIn->timezone('Asia/Ho_Chi_Minh')->format('H:i - d/m/Y');
             $checkOutFmt = $checkOut->timezone('Asia/Ho_Chi_Minh')->format('H:i - d/m/Y');
-            $totalPriceFmt = number_format($totalPrice, 0, ',', '.') . 'đ';
-            $depositFmt = number_format($deposit, 0, ',', '.') . 'đ';
-            $remainFmt = number_format($totalPrice - $deposit, 0, ',', '.') . 'đ';
+            $totalPriceFmt = number_format($totalPrice, 0, ',', '.').'đ';
+            $depositFmt = number_format($deposit, 0, ',', '.').'đ';
+            $remainFmt = number_format($totalPrice - $deposit, 0, ',', '.').'đ';
 
             try {
                 if (Schema::hasTable('notifications')) {
-                    \App\Models\Notification::create([
+                    Notification::create([
                         'user_id' => $user->id,
                         'reservation_id' => $reservation->id,
                         'type' => 'success',
-                        'title' => 'ĐẶT PHÒNG THÀNH CÔNG (' . ($isDeposit ? 'CỌC 50%' : 'TRẢ 100%') . ')!',
+                        'title' => 'ĐẶT PHÒNG THÀNH CÔNG ('.($isDeposit ? 'CỌC 50%' : 'TRẢ 100%').')!',
                         'message' => "🎉 Đặt phòng thành công qua Chatbot AI! Mã đơn: #{$reservation->id}. Khách sạn: {$roomType->name} (Nhận {$checkInFmt} - Trả {$checkOutFmt}).",
                         'action_url' => '/my-bookings',
                         'is_read' => false,
                     ]);
                 }
-            } catch (\Throwable $e) {}
+            } catch (Throwable $e) {
+            }
 
             if ($isDeposit) {
                 return "🎉 DẠ TUYỆT VỜI! EM ĐÃ TẠO ĐƠN GIỮ PHÒNG VỚI HÌNH THỨC ĐẶT CỌC 50% THÀNH CÔNG!\n\n"
-                    . "Thông tin chi tiết đơn đặt phòng của quý khách:\n"
-                    . "• Mã đơn đặt phòng: #{$reservation->id}\n"
-                    . "• Khách sạn & Hạng phòng: {$roomType->name}\n"
-                    . "• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
-                    . "• Giờ nhận & trả phòng: {$checkInFmt} → {$checkOutFmt} ({$nights} đêm)\n"
-                    . "• Tổng chi phí phòng: {$totalPriceFmt}\n"
-                    . "• Số tiền đặt cọc cần chuyển trước (50%): {$depositFmt}\n"
-                    . "• Số tiền còn lại thanh toán khi nhận phòng (50%): {$remainFmt}\n"
-                    . "• Khách hàng: {$user->name} ({$user->email})\n"
-                    . "• Trạng thái: Chờ xác nhận cọc (Pending)\n\n"
-                    . "👉 Hướng dẫn thanh toán cọc:\n"
-                    . "Quý khách vui lòng chuyển khoản số tiền cọc {$depositFmt} tới tài khoản TPBank với nội dung: DPKS {$reservation->id}\n"
-                    . "👉 Theo dõi đơn và quét mã QR VietQR trực tiếp tại: /my-bookings\n"
-                    . "👉 Xem lại thông tin chi tiết phòng tại: /rooms/{$roomType->id}\n\n"
-                    . "Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!";
+                    ."Thông tin chi tiết đơn đặt phòng của quý khách:\n"
+                    ."• Mã đơn đặt phòng: #{$reservation->id}\n"
+                    ."• Khách sạn & Hạng phòng: {$roomType->name}\n"
+                    ."• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
+                    ."• Giờ nhận & trả phòng: {$checkInFmt} → {$checkOutFmt} ({$nights} đêm)\n"
+                    ."• Tổng chi phí phòng: {$totalPriceFmt}\n"
+                    ."• Số tiền đặt cọc cần chuyển trước (50%): {$depositFmt}\n"
+                    ."• Số tiền còn lại thanh toán khi nhận phòng (50%): {$remainFmt}\n"
+                    ."• Khách hàng: {$user->name} ({$user->email})\n"
+                    ."• Trạng thái: Chờ xác nhận cọc (Pending)\n\n"
+                    ."👉 Hướng dẫn thanh toán cọc:\n"
+                    ."Quý khách vui lòng chuyển khoản số tiền cọc {$depositFmt} tới tài khoản TPBank với nội dung: DPKS {$reservation->id}\n"
+                    ."👉 Theo dõi đơn và quét mã QR VietQR trực tiếp tại: /my-bookings\n"
+                    ."👉 Xem lại thông tin chi tiết phòng tại: /rooms/{$roomType->id}\n\n"
+                    .'Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!';
             } else {
                 return "🎉 DẠ TUYỆT VỜI! EM ĐÃ TẠO ĐƠN ĐẶT PHÒNG VỚI HÌNH THỨC THANH TOÁN 1 LẦN 100% THÀNH CÔNG!\n\n"
-                    . "Thông tin chi tiết đơn đặt phòng của quý khách:\n"
-                    . "• Mã đơn đặt phòng: #{$reservation->id}\n"
-                    . "• Khách sạn & Hạng phòng: {$roomType->name}\n"
-                    . "• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
-                    . "• Giờ nhận & trả phòng: {$checkInFmt} → {$checkOutFmt} ({$nights} đêm)\n"
-                    . "• Tổng tiền thanh toán 1 lần (100%): {$totalPriceFmt} (Đã bao gồm thuế & phí)\n"
-                    . "• Đặc quyền: Khi đến nhận phòng, quý khách chỉ cần đọc tên nhận chìa khóa, không phải trả thêm bất kỳ khoản phí nào!\n"
-                    . "• Khách hàng: {$user->name} ({$user->email})\n"
-                    . "• Trạng thái: Chờ thanh toán (Pending)\n\n"
-                    . "👉 Hướng dẫn thanh toán:\n"
-                    . "Quý khách vui lòng chuyển khoản toàn bộ số tiền {$totalPriceFmt} tới tài khoản TPBank với nội dung: DPKS {$reservation->id}\n"
-                    . "👉 Quý khách có thể quét mã VietQR và kiểm tra đơn tại: /my-bookings\n"
-                    . "👉 Xem lại thông tin chi tiết phòng tại: /rooms/{$roomType->id}\n\n"
-                    . "Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!";
+                    ."Thông tin chi tiết đơn đặt phòng của quý khách:\n"
+                    ."• Mã đơn đặt phòng: #{$reservation->id}\n"
+                    ."• Khách sạn & Hạng phòng: {$roomType->name}\n"
+                    ."• Số phòng tạm xếp: Phòng {$availableRoom->room_number} (Tầng {$availableRoom->floor})\n"
+                    ."• Giờ nhận & trả phòng: {$checkInFmt} → {$checkOutFmt} ({$nights} đêm)\n"
+                    ."• Tổng tiền thanh toán 1 lần (100%): {$totalPriceFmt} (Đã bao gồm thuế & phí)\n"
+                    ."• Đặc quyền: Khi đến nhận phòng, quý khách chỉ cần đọc tên nhận chìa khóa, không phải trả thêm bất kỳ khoản phí nào!\n"
+                    ."• Khách hàng: {$user->name} ({$user->email})\n"
+                    ."• Trạng thái: Chờ thanh toán (Pending)\n\n"
+                    ."👉 Hướng dẫn thanh toán:\n"
+                    ."Quý khách vui lòng chuyển khoản toàn bộ số tiền {$totalPriceFmt} tới tài khoản TPBank với nội dung: DPKS {$reservation->id}\n"
+                    ."👉 Quý khách có thể quét mã VietQR và kiểm tra đơn tại: /my-bookings\n"
+                    ."👉 Xem lại thông tin chi tiết phòng tại: /rooms/{$roomType->id}\n\n"
+                    .'Em chúc quý khách có một kỳ nghỉ thật tuyệt vời tại Khách Sạn 3 Miền!';
             }
         });
     }
