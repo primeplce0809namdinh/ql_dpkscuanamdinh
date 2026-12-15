@@ -302,5 +302,42 @@ class ChatbotPriceInquiryTest extends TestCase
         $sonataTurnDay->assertOk();
         $this->assertSame($sonata->id, $sonataTurnDay->json('cards.0.id'));
         $this->assertStringContainsString('1.720.000đ/đêm', (string) $sonataTurnDay->json('reply'));
+
+        $sanMarino = RoomType::create([
+            'name' => 'San Marino Boutique Danang - Studio Deluxe',
+            'category' => 'Hạng sang',
+            'location' => 'Da Nang, VN',
+            'price_per_day' => 6430000,
+            'capacity' => 3,
+        ]);
+
+        $sanTurn1 = $this->postJson(route('chatbot.send'), [
+            'message' => 'san marino',
+        ]);
+        $sanTurn1->assertOk();
+        $this->assertSame($sanMarino->id, $sanTurn1->json('cards.0.id'));
+
+        $sanBook = $this->postJson(route('chatbot.send'), [
+            'message' => 'ĐẶT PHÒNG CHO TÔI',
+        ]);
+        $sanBook->assertOk();
+        $this->assertSame($sanMarino->id, $sanBook->json('cards.0.id'));
+        $this->assertStringContainsString('Chi tiết lưu trú', (string) $sanBook->json('reply'));
+        $this->assertStringNotContainsString('hạng phòng phù hợp', (string) $sanBook->json('reply'));
+
+        $joyauBleu = RoomType::create([
+            'name' => 'Hôtel Le Joyau Bleu Hanoï - Royal Family Suite',
+            'category' => 'Hạng sang',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 5523500,
+            'capacity' => 3,
+        ]);
+
+        $frenchAccentSearch = $this->postJson(route('chatbot.send'), [
+            'message' => 'le joyau bleu hanoi',
+        ]);
+        $frenchAccentSearch->assertOk();
+        $this->assertSame($joyauBleu->id, $frenchAccentSearch->json('cards.0.id'));
+        $this->assertStringContainsString('Joyau Bleu', (string) $frenchAccentSearch->json('reply'));
     }
 }

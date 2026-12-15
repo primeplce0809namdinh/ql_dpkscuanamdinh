@@ -135,7 +135,7 @@ class ChatbotKnowledgeService
             }
 
             return md5(
-                "rt_{$roomTypeCount}_{$roomTypeMaxUpdate}_{$roomTypeMaxId}_{$roomTypePriceSum}_"
+                "v2_rt_{$roomTypeCount}_{$roomTypeMaxUpdate}_{$roomTypeMaxId}_{$roomTypePriceSum}_"
                 ."rm_{$physicalCount}_{$physicalMaxUpdate}_"
                 ."sv_{$serviceCount}_{$serviceMaxUpdate}_"
                 ."rv_{$reviewCount}_{$reviewMaxUpdate}"
@@ -707,13 +707,18 @@ class ChatbotKnowledgeService
         $rawNamePhrase = trim((string) preg_replace($inquiryPhraseRegex, ' ', $norm));
         $rawNamePhrase = trim((string) preg_replace('/\s+/', ' ', $rawNamePhrase));
 
-        // 3. Nhận diện ý muốn xem phòng khác / danh sách nhiều phòng
+        // 3. Nhận diện ý muốn xem phòng khác / danh sách nhiều phòng (loại trừ hoàn toàn câu lệnh đặt phòng / hỏi thuộc tính nối tiếp)
         $wantsDifferent = (bool) preg_match('/\b(phong khac|khac di|cai khac|lua chon khac|goi y khac|khach san khac|xem them|doi phong)\b/', $norm);
         $wantsPluralList = (bool) preg_match('/\b(cac phong|nhung phong|danh sach|tat ca|bao nhieu phong|co nhung|liet ke|goi y|nhieu phong|phong nao|o dau)\b/', $norm) || $wantsDifferent;
         $hasContextualPronoun = (bool) preg_match('/\b(phong nay|phong do|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san nay|khach san do|khach san kia|hang phong nay|hang phong do|can nay|can do|cai nay|cai do|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/', $norm);
+        $isBookingCommandOnly = (bool) preg_match('/\b(dat phong|dat ho|dat giup|dat cho toi|dat ngay|dat luon|book phong|book ho|giu phong|chot phong)\b/', $norm)
+            && ! preg_match('/\b(tim|kiem|liet ke|danh sach|goi y|phong nao|khach san nao|cac phong|nhung phong)\b/', $norm);
         $isPolicyOrAttrOnly = (bool) preg_match('/\b(tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|thu tuc|hoan tien|gio nhan|gio tra|check in|check out|thong tin|chi tiet|mo ta|gioi thieu|danh gia|review|gia|bao nhieu|nhieu tien|may tien|muc gia|gia thue|gia phong|gia ngay|gia tuan|gia thang|theo ngay|theo tuan|theo thang|(?:\d+|mot)\s*(?:thang|tuan|ngay|dem))\b/', $norm)
             && ! preg_match('/\b(tim|kiem|liet ke|danh sach|goi y|phong nao|khach san nao|cac phong|nhung phong|re nhat|dat nhat|duoi|tren|khoang|tam)\b/', $norm);
-        $isRoomBrowse = ! $isPolicyOrAttrOnly && ! $hasContextualPronoun && (bool) preg_match('/\b(tim|kiem|xem|goi y|tu van|phong|khach san|resort|hotel)\b/', $norm);
+        $isRoomBrowse = ! $isBookingCommandOnly
+            && ! $isPolicyOrAttrOnly
+            && ! $hasContextualPronoun
+            && (bool) preg_match('/\b(tim|tim kiem|liet ke|danh sach|goi y|tu van|phong nao|khach san nao|cac phong|nhung phong|cho xem phong|xem phong)\b/', $norm);
 
         // 3.5 Nhận diện mã ưu đãi (Voucher) và yêu cầu phòng còn trống
         $voucher = null;
@@ -1766,24 +1771,36 @@ class ChatbotKnowledgeService
     }
 
     /**
-     * Chuẩn hóa văn bản: bỏ dấu tiếng Việt, giữ lại dấu chấm/phẩy giữa các chữ số để phân tích giá thập phân.
+     * Loại bỏ dấu tiếng Việt và ký tự mở rộng châu Âu (Hôtel, Hanoï, Meliá...) về chữ Latin thường.
      */
-    protected function normalizeTextKeepingDecimals(string $str): string
+    protected function stripAccentsToLower(string $str): string
     {
         $accents = [
-            'a' => ['à', 'á', 'ả', 'ã', 'ạ', 'ă', 'ằ', 'ắ', 'ẳ', 'ẵ', 'ặ', 'â', 'ầ', 'ấ', 'ẩ', 'ẫ', 'ậ'],
+            'a' => ['à', 'á', 'ả', 'ã', 'ạ', 'ă', 'ằ', 'ắ', 'ẳ', 'ẵ', 'ặ', 'â', 'ầ', 'ấ', 'ẩ', 'ẫ', 'ậ', 'ä', 'å'],
+            'c' => ['ç'],
             'd' => ['đ'],
-            'e' => ['è', 'é', 'ẻ', 'ẽ', 'ẹ', 'ê', 'ề', 'ế', 'ể', 'ễ', 'ệ'],
-            'i' => ['ì', 'í', 'ỉ', 'ĩ', 'ị'],
-            'o' => ['ò', 'ó', 'ỏ', 'õ', 'ọ', 'ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ', 'ơ', 'ờ', 'ớ', 'ở', 'ỡ', 'ợ'],
-            'u' => ['ù', 'ú', 'ủ', 'ũ', 'ụ', 'ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự'],
-            'y' => ['ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ'],
+            'e' => ['è', 'é', 'ẻ', 'ẽ', 'ẹ', 'ê', 'ề', 'ế', 'ể', 'ễ', 'ệ', 'ë'],
+            'i' => ['ì', 'í', 'ỉ', 'ĩ', 'ị', 'ï', 'î'],
+            'n' => ['ñ'],
+            'o' => ['ò', 'ó', 'ỏ', 'õ', 'ọ', 'ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ', 'ơ', 'ờ', 'ớ', 'ở', 'ỡ', 'ợ', 'ö'],
+            'u' => ['ù', 'ú', 'ủ', 'ũ', 'ụ', 'ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự', 'ü', 'û'],
+            'y' => ['ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ', 'ÿ'],
         ];
 
         $str = mb_strtolower($str, 'UTF-8');
         foreach ($accents as $char => $variants) {
             $str = str_replace($variants, $char, $str);
         }
+
+        return $str;
+    }
+
+    /**
+     * Chuẩn hóa văn bản: bỏ dấu tiếng Việt, giữ lại dấu chấm/phẩy giữa các chữ số để phân tích giá thập phân.
+     */
+    protected function normalizeTextKeepingDecimals(string $str): string
+    {
+        $str = $this->stripAccentsToLower($str);
 
         return trim((string) preg_replace('/[^a-z0-9\.,\s]/', ' ', $str));
     }
@@ -1793,20 +1810,7 @@ class ChatbotKnowledgeService
      */
     public function normalizeText(string $str): string
     {
-        $accents = [
-            'a' => ['à', 'á', 'ả', 'ã', 'ạ', 'ă', 'ằ', 'ắ', 'ẳ', 'ẵ', 'ặ', 'â', 'ầ', 'ấ', 'ẩ', 'ẫ', 'ậ'],
-            'd' => ['đ'],
-            'e' => ['è', 'é', 'ẻ', 'ẽ', 'ẹ', 'ê', 'ề', 'ế', 'ể', 'ễ', 'ệ'],
-            'i' => ['ì', 'í', 'ỉ', 'ĩ', 'ị'],
-            'o' => ['ò', 'ó', 'ỏ', 'õ', 'ọ', 'ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ', 'ơ', 'ờ', 'ớ', 'ở', 'ỡ', 'ợ'],
-            'u' => ['ù', 'ú', 'ủ', 'ũ', 'ụ', 'ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự'],
-            'y' => ['ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ'],
-        ];
-
-        $str = mb_strtolower($str, 'UTF-8');
-        foreach ($accents as $char => $variants) {
-            $str = str_replace($variants, $char, $str);
-        }
+        $str = $this->stripAccentsToLower($str);
 
         return trim((string) preg_replace('/[^a-z0-9\s]/', ' ', $str));
     }

@@ -582,7 +582,13 @@ class ChatbotController extends Controller
                 ->pluck('room_id')
                 ->toArray();
 
-            $availableRoom = $candidateRooms->whereNotIn('id', $busyRoomIds)->first() ?: $candidateRooms->first();
+            $freeRooms = $candidateRooms->whereNotIn('id', $busyRoomIds)->values();
+            if ($freeRooms->isEmpty()) {
+                return "Dạ, rất tiếc hạng phòng {$roomType->name} hiện đã kín tất cả các phòng trống cho ngày {$checkIn->format('d/m/Y')}.\n\n"
+                    .'Quý khách vui lòng chọn ngày khác hoặc nhắn em tìm hạng phòng tương tự khác còn trống nhé!';
+            }
+
+            $availableRoom = $freeRooms->random();
         }
 
         return DB::transaction(function () use ($user, $roomType, $availableRoom, $checkIn, $checkOut, $roomPrice) {
@@ -595,6 +601,9 @@ class ChatbotController extends Controller
                     'notes' => 'Trợ lý ảo AI tự động đặt phòng theo yêu cầu của khách hàng',
                 ]
             );
+            if (! $guest->wasRecentlyCreated && $guest->name !== $user->name) {
+                $guest->update(['name' => $user->name]);
+            }
 
             // Tạo đơn đặt phòng (Reservation)
             $reservationData = [
