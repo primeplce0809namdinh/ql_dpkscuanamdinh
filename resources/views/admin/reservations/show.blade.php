@@ -88,7 +88,7 @@
                         <form method="POST" action="{{ route('admin.reservations.check-in', $reservation->id) }}">
                             @csrf
                             <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold transition">
-                                Khách nhận phòng
+                                Xác nhận đặt phòng
                             </button>
                         </form>
                     @endif
