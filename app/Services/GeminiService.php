@@ -610,7 +610,8 @@ PROMPT;
                     .'[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]';
             }
 
-            if ($uiRendersCards) {
+            $isDetailInfoAsk = (bool) preg_match('/\b(thong tin|chi tiet|mo ta|gioi thieu|danh gia|review)\b/', $norm);
+            if ($uiRendersCards && ! $isDetailInfoAsk) {
                 return "Dạ, em đã tìm thấy chính xác hạng phòng {$r['name']} (giá {$p} • {$r['location']}) theo yêu cầu của quý khách:\n\n"
                     .'[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]';
             }
@@ -618,19 +619,18 @@ PROMPT;
             $availInfo = isset($r['total_physical_rooms']) && $r['total_physical_rooms'] > 0
                 ? "\n• Tình trạng phòng: Còn {$r['available_rooms_count']}/{$r['total_physical_rooms']} phòng sẵn sàng"
                 : '';
+            $amenitiesLine = trim((string) ($r['amenities_text'] ?? (is_array($r['amenities'] ?? null) ? implode(', ', $r['amenities']) : '')));
+            $amenitiesBullet = $amenitiesLine !== '' ? "\n• Tiện nghi: {$amenitiesLine}" : '';
+            $ratingBullet = ! empty($r['review_count']) && (int) $r['review_count'] > 0
+                ? "\n• Đánh giá: {$r['rating']}/5 ({$r['review_count']} đánh giá)"
+                : "\n• Đánh giá: Chưa có đánh giá";
 
-            return "Dạ, em đã tìm thấy chính xác thông tin phòng theo yêu cầu của quý khách:\n\n"
-                ."🏨 {$r['name']} (Phân khúc: {$r['category']})\n"
+            return "Dạ, em gửi quý khách thông tin chi tiết của hạng phòng {$r['name']} ({$r['category']}):\n\n"
                 ."• Địa điểm: {$r['location']}\n"
-                ."• Mức giá: {$p}\n"
+                ."• Mức giá: {$p} (Tuần: {$pWeek} | Tháng: {$pMonth})\n"
                 ."• Sức chứa: {$r['capacity']} khách | Giường: {$r['bed_type']}\n"
-                ."• Hướng nhìn (View): {$r['view']}\n"
-                ."• Diện tích: {$r['size']}{$availInfo}\n\n"
-                ."Để đặt phòng này, quý khách có thể:\n"
-                ."1. Nhắn 'Đặt phòng này hộ tôi' để em hỗ trợ tạo đơn giữ phòng.\n"
-                ."2. Hoặc xem hình ảnh chi tiết và đặt phòng trực tuyến tại: {$r['url']}\n\n"
-                ."[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]\n\n"
-                .'Quý khách có cần em tư vấn thêm thông tin gì về phòng này không ạ?';
+                ."• Hướng nhìn (View): {$r['view']} | Diện tích: {$r['size']}{$amenitiesBullet}{$ratingBullet}{$availInfo}\n\n"
+                .'[BUTTON: Đặt phòng này hộ tôi | Đặt phòng này hộ tôi]';
         }
 
         if ($this->isContextualBookingIntent($message)) {

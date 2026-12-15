@@ -710,9 +710,10 @@ class ChatbotKnowledgeService
         // 3. Nhận diện ý muốn xem phòng khác / danh sách nhiều phòng
         $wantsDifferent = (bool) preg_match('/\b(phong khac|khac di|cai khac|lua chon khac|goi y khac|khach san khac|xem them|doi phong)\b/', $norm);
         $wantsPluralList = (bool) preg_match('/\b(cac phong|nhung phong|danh sach|tat ca|bao nhieu phong|co nhung|liet ke|goi y|nhieu phong|phong nao|o dau)\b/', $norm) || $wantsDifferent;
-        $isPolicyOrAttrOnly = (bool) preg_match('/\b(tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|thu tuc|hoan tien|gio nhan|gio tra|check in|check out)\b/', $norm)
+        $hasContextualPronoun = (bool) preg_match('/\b(phong nay|phong do|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san nay|khach san do|khach san kia|hang phong nay|hang phong do|can nay|can do|cai nay|cai do|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/', $norm);
+        $isPolicyOrAttrOnly = (bool) preg_match('/\b(tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|thu tuc|hoan tien|gio nhan|gio tra|check in|check out|thong tin|chi tiet|mo ta|gioi thieu|danh gia|review)\b/', $norm)
             && ! preg_match('/\b(tim|kiem|liet ke|danh sach|goi y|phong nao|khach san nao)\b/', $norm);
-        $isRoomBrowse = ! $isPolicyOrAttrOnly && (bool) preg_match('/\b(tim|kiem|xem|goi y|tu van|phong|khach san|resort|hotel)\b/', $norm);
+        $isRoomBrowse = ! $isPolicyOrAttrOnly && ! $hasContextualPronoun && (bool) preg_match('/\b(tim|kiem|xem|goi y|tu van|phong|khach san|resort|hotel)\b/', $norm);
 
         // 3.5 Nhận diện mã ưu đãi (Voucher) và yêu cầu phòng còn trống
         $voucher = null;

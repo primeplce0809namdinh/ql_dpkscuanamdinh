@@ -222,5 +222,29 @@ class ChatbotPriceInquiryTest extends TestCase
         $this->assertNotSame($otherRoom->id, $response->json('cards.0.id'));
         $this->assertStringContainsString('Thanh Long Hotel - Tra Khuc - Premier Ocean Suite', (string) $response->json('reply'));
         $this->assertStringNotContainsString('700 hạng phòng', (string) $response->json('reply'));
+
+        $ttrMoonstone = RoomType::create([
+            'name' => 'TTR Moonstone Apart Hotel - Royal Family Suite',
+            'category' => 'Cao cấp',
+            'location' => 'Da Lat, VN',
+            'price_per_day' => 6960000,
+            'capacity' => 4,
+            'amenities' => json_encode(['Bồn tắm', 'Ban công view núi', 'Smart TV']),
+        ]);
+
+        $ttrTurn1 = $this->postJson(route('chatbot.send'), [
+            'message' => 'phòng ttr moonstone',
+        ]);
+        $ttrTurn1->assertOk();
+        $this->assertSame($ttrMoonstone->id, $ttrTurn1->json('cards.0.id'));
+
+        $ttrTurn2 = $this->postJson(route('chatbot.send'), [
+            'message' => 'thông tin phòng này',
+        ]);
+        $ttrTurn2->assertOk();
+        $this->assertSame($ttrMoonstone->id, $ttrTurn2->json('cards.0.id'));
+        $this->assertStringContainsString('TTR Moonstone Apart Hotel', (string) $ttrTurn2->json('reply'));
+        $this->assertStringContainsString('6.960.000đ/đêm', (string) $ttrTurn2->json('reply'));
+        $this->assertStringNotContainsString('hạng phòng phù hợp', (string) $ttrTurn2->json('reply'));
     }
 }
