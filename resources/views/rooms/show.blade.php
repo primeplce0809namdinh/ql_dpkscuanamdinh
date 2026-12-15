@@ -1468,7 +1468,7 @@
                                        id="promo_code_input"
                                        name="applied_voucher"
                                        value="{{ old('applied_voucher', request('voucher', '')) }}"
-                                       placeholder="Nhập mã (vd: EARLYBIRD)..."
+                                       placeholder="Nhập nhiều mã (vd: EARLYBIRD, VIP200K)..."
                                        class="compact-input"
                                        style="flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;"
                                        oninput="handlePromoInputChange()"
@@ -1487,12 +1487,14 @@
                                 </button>
                             </div>
 
+                            <div id="applied_promo_tags" style="display: none; flex-wrap: wrap; gap: 5px; margin-top: 6px;"></div>
+
                             <div id="promo_feedback" style="display: none; margin-top: 6px; font-size: 11px; font-weight: 600; padding: 6px 8px; border-radius: 6px;"></div>
 
                             @if(isset($promoSuggestions) && count($promoSuggestions) > 0)
                                 <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
                                     <div style="font-size: 10.5px; font-weight: 700; color: #475569; margin-bottom: 5px;">
-                                        <i class="fa-solid fa-wand-magic-sparkles" style="color: #d97706; margin-right: 3px;"></i>Đề xuất cho bạn (bấm để chọn):
+                                        <i class="fa-solid fa-wand-magic-sparkles" style="color: #d97706; margin-right: 3px;"></i>Đề xuất cho bạn (chọn 1 hoặc nhiều mã để giảm thêm):
                                     </div>
                                     <div style="display: flex; flex-wrap: wrap; gap: 5px;">
                                         @foreach($promoSuggestions as $suggest)
@@ -1783,7 +1785,7 @@
             validateUrl: @json(route('promo-codes.validate'))
         };
         const promoCatalogMap = @json(collect($promoSuggestions ?? [])->keyBy('code'));
-        let activePromoState = { code: '', valid: false, discount: 0, message: '' };
+        let activePromoState = { code: '', codes: [], valid: false, discount: 0, items: [], message: '' };
 
         function formatVnd(amount) {
             return Math.round(amount).toLocaleString('vi-VN') + 'đ';
@@ -1870,10 +1872,78 @@
             };
         }
 
-        function updatePromoChipsHighlight(activeCode) {
+        function parsePromoCodesList(raw) {
+            const parts = String(raw || '')
+                .toUpperCase()
+                .split(/[,;\s]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            return Array.from(new Set(parts));
+        }
+
+        function evaluateMultiplePromosLocally(codes, roomPrice, nights) {
+            if (!codes || codes.length === 0) {
+                return {
+                    valid: false,
+                    code: '',
+                    codes: [],
+                    items: [],
+                    discount_amount: 0,
+                    message: 'Vui lòng nhập hoặc bấm chọn một mã giảm giá đề xuất.'
+                };
+            }
+            if (codes.length === 1) {
+                const single = evaluatePromoLocally(codes[0], roomPrice, nights);
+                const promo = promoCatalogMap[codes[0]];
+                return {
+                    valid: single.valid,
+                    code: single.code,
+                    codes: single.valid ? [codes[0]] : [],
+                    items: single.valid && promo ? [{ code: single.code, badge: promo.badge, discount_amount: single.discount_amount }] : [],
+                    discount_amount: single.discount_amount,
+                    message: single.message
+                };
+            }
+
+            let totalDiscount = 0;
+            const items = [];
+            for (const c of codes) {
+                const single = evaluatePromoLocally(c, roomPrice, nights);
+                if (!single.valid) {
+                    return {
+                        valid: false,
+                        code: codes.join(', '),
+                        codes: codes,
+                        items: [],
+                        discount_amount: 0,
+                        message: single.message
+                    };
+                }
+                const promo = promoCatalogMap[c];
+                totalDiscount += Number(single.discount_amount || 0);
+                items.push({
+                    code: single.code,
+                    badge: promo ? promo.badge : '',
+                    discount_amount: single.discount_amount
+                });
+            }
+
+            const capped = Math.max(0, Math.min(roomPrice, Math.round(totalDiscount)));
+            return {
+                valid: true,
+                code: codes.join(', '),
+                codes: codes,
+                items: items,
+                discount_amount: capped,
+                message: `Đã áp dụng ${codes.length} mã giảm giá (${codes.join(' + ')}) — Tổng tiết kiệm ${formatVnd(capped)}.`
+            };
+        }
+
+        function updatePromoChipsHighlight(activeCodes) {
+            const codeList = Array.isArray(activeCodes) ? activeCodes : parsePromoCodesList(activeCodes);
             document.querySelectorAll('.promo-suggest-chip').forEach(chip => {
-                const chipCode = chip.dataset.promoCode || '';
-                if (activeCode && chipCode === activeCode) {
+                const chipCode = (chip.dataset.promoCode || '').toUpperCase();
+                if (chipCode && codeList.includes(chipCode)) {
                     chip.style.boxShadow = '0 0 0 2px #1e3a8a';
                     chip.style.transform = 'translateY(-1px)';
                 } else {
@@ -1881,6 +1951,26 @@
                     chip.style.transform = 'none';
                 }
             });
+        }
+
+        function renderAppliedPromoTags(items) {
+            const tagsEl = document.getElementById('applied_promo_tags');
+            if (!tagsEl) return;
+
+            if (!items || items.length === 0) {
+                tagsEl.style.display = 'none';
+                tagsEl.innerHTML = '';
+                return;
+            }
+
+            tagsEl.style.display = 'flex';
+            tagsEl.innerHTML = items.map(item => {
+                const discText = item.discount_amount ? ` (-${formatVnd(item.discount_amount)})` : '';
+                return `<span style="display: inline-flex; align-items: center; gap: 5px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700;">`
+                    + `<span>🎟️ ${item.code}${discText}</span>`
+                    + `<button type="button" onclick="removePromoCodeTag('${item.code}')" title="Gỡ mã ${item.code}" style="background: none; border: none; color: #1e40af; font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1;">×</button>`
+                    + `</span>`;
+            }).join('');
         }
 
         function renderPromoFeedback(isValid, message) {
@@ -1909,15 +1999,17 @@
             const clearBtn = document.getElementById('btn_clear_promo');
             if (!input) return;
 
-            const normalized = input.value.trim().toUpperCase();
+            const normalizedCodes = parsePromoCodesList(input.value);
             if (clearBtn) {
-                clearBtn.style.display = normalized ? 'inline-block' : 'none';
+                clearBtn.style.display = normalizedCodes.length > 0 ? 'inline-block' : 'none';
             }
 
-            if (activePromoState.code && normalized !== activePromoState.code) {
-                activePromoState = { code: '', valid: false, discount: 0, message: '' };
+            const currentKey = normalizedCodes.join(', ');
+            if (activePromoState.code && currentKey !== activePromoState.code) {
+                activePromoState = { code: '', codes: [], valid: false, discount: 0, items: [], message: '' };
                 renderPromoFeedback(false, '');
-                updatePromoChipsHighlight('');
+                renderAppliedPromoTags([]);
+                updatePromoChipsHighlight([]);
                 recalculateBookingSummary();
             }
         }
@@ -1928,10 +2020,11 @@
             const applyBtn = document.getElementById('btn_apply_promo');
             if (!input) return;
 
-            const code = input.value.trim().toUpperCase();
-            input.value = code;
+            const codes = parsePromoCodesList(input.value);
+            const joinedCodes = codes.join(', ');
+            input.value = joinedCodes;
 
-            if (!code) {
+            if (codes.length === 0) {
                 clearPromoCode();
                 renderPromoFeedback(false, 'Vui lòng nhập hoặc bấm chọn một mã giảm giá đề xuất.');
                 return;
@@ -1957,7 +2050,8 @@
                         'X-CSRF-TOKEN': csrfToken
                     },
                     body: JSON.stringify({
-                        code: code,
+                        code: joinedCodes,
+                        codes: codes,
                         room_type_id: bookingRoomConfig.id,
                         start_date: startDateVal,
                         end_date: endDateVal,
@@ -1974,39 +2068,75 @@
             }
 
             if (!result) {
-                result = evaluatePromoLocally(code, stay.roomPrice, stay.nights);
+                result = evaluateMultiplePromosLocally(codes, stay.roomPrice, stay.nights);
             }
 
+            const validCodes = result.valid ? (Array.isArray(result.codes) && result.codes.length ? result.codes : codes) : [];
             activePromoState = {
-                code: result.code || code,
+                code: result.code || joinedCodes,
+                codes: validCodes,
                 valid: Boolean(result.valid),
                 discount: result.valid ? (Number(result.discount_amount) || 0) : 0,
+                items: result.valid && Array.isArray(result.items) ? result.items : [],
                 message: result.message || ''
             };
 
             renderPromoFeedback(activePromoState.valid, activePromoState.message);
-            updatePromoChipsHighlight(activePromoState.valid ? activePromoState.code : '');
+            renderAppliedPromoTags(activePromoState.items);
+            updatePromoChipsHighlight(activePromoState.codes);
             recalculateBookingSummary();
         }
 
         function evaluateActivePromoForStayChange() {
             const stay = getCurrentStayPricing();
-            const result = evaluatePromoLocally(activePromoState.code, stay.roomPrice, stay.nights);
+            const codes = activePromoState.codes.length ? activePromoState.codes : parsePromoCodesList(activePromoState.code);
+            const result = evaluateMultiplePromosLocally(codes, stay.roomPrice, stay.nights);
             activePromoState = {
                 code: result.code,
+                codes: result.valid ? result.codes : [],
                 valid: Boolean(result.valid),
                 discount: result.valid ? (Number(result.discount_amount) || 0) : 0,
+                items: result.valid ? result.items : [],
                 message: result.message || ''
             };
             renderPromoFeedback(activePromoState.valid, activePromoState.message);
-            updatePromoChipsHighlight(activePromoState.valid ? activePromoState.code : '');
+            renderAppliedPromoTags(activePromoState.items);
+            updatePromoChipsHighlight(activePromoState.codes);
             recalculateBookingSummary();
         }
 
         function selectSuggestedPromo(code) {
             const input = document.getElementById('promo_code_input');
             if (!input) return;
-            input.value = code;
+
+            const normalized = String(code || '').trim().toUpperCase();
+            const currentCodes = parsePromoCodesList(input.value);
+            const idx = currentCodes.indexOf(normalized);
+
+            if (idx !== -1 && activePromoState.valid && activePromoState.codes.includes(normalized)) {
+                currentCodes.splice(idx, 1);
+            } else if (idx === -1) {
+                currentCodes.push(normalized);
+            }
+
+            if (currentCodes.length === 0) {
+                clearPromoCode();
+                return;
+            }
+
+            input.value = currentCodes.join(', ');
+            applyPromoCode();
+        }
+
+        function removePromoCodeTag(code) {
+            const input = document.getElementById('promo_code_input');
+            if (!input) return;
+            const remaining = parsePromoCodesList(input.value).filter(c => c !== String(code).toUpperCase());
+            if (remaining.length === 0) {
+                clearPromoCode();
+                return;
+            }
+            input.value = remaining.join(', ');
             applyPromoCode();
         }
 
@@ -2015,9 +2145,10 @@
             const clearBtn = document.getElementById('btn_clear_promo');
             if (input) input.value = '';
             if (clearBtn) clearBtn.style.display = 'none';
-            activePromoState = { code: '', valid: false, discount: 0, message: '' };
+            activePromoState = { code: '', codes: [], valid: false, discount: 0, items: [], message: '' };
             renderPromoFeedback(false, '');
-            updatePromoChipsHighlight('');
+            renderAppliedPromoTags([]);
+            updatePromoChipsHighlight([]);
             recalculateBookingSummary();
         }
 
@@ -2048,7 +2179,9 @@
             if (discountRow && discountCodeEl && discountAmountEl) {
                 if (discount > 0 && activePromoState.code) {
                     discountRow.style.display = 'flex';
-                    discountCodeEl.textContent = activePromoState.code;
+                    discountCodeEl.textContent = activePromoState.codes.length > 1
+                        ? activePromoState.codes.join(' + ')
+                        : activePromoState.code;
                     discountAmountEl.textContent = '-' + formatVnd(discount);
                 } else {
                     discountRow.style.display = 'none';

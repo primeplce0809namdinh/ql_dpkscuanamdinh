@@ -291,4 +291,62 @@ class PromoCodeBookingTest extends TestCase
         $bookingData = session('booking_success_data');
         $this->assertContains((string) ($bookingData['room_number'] ?? ''), ['203', '302', '540']);
     }
+
+    public function test_customer_can_stack_two_or_more_promo_codes_during_validation_and_booking(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $roomType = RoomType::create([
+            'name' => 'Khách sạn 3 Miền - Grand Stack Suite',
+            'category' => 'Cao cấp',
+            'location' => 'Đà Nẵng, Việt Nam',
+            'price_per_day' => 2000000,
+            'capacity' => 2,
+        ]);
+
+        Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '801',
+            'floor' => 'Tầng 8',
+            'status' => 'Clean',
+        ]);
+
+        $this->postJson(route('promo-codes.validate'), [
+            'code' => 'EARLYBIRD, VIP200K',
+            'room_type_id' => $roomType->id,
+            'start_date' => '2026-12-20',
+            'end_date' => '2026-12-21',
+            'rent_type' => 'day',
+        ])->assertOk()->assertJson([
+            'valid' => true,
+            'code' => 'EARLYBIRD, VIP200K',
+            'codes' => ['EARLYBIRD', 'VIP200K'],
+            'discount_amount' => 500000,
+            'nights' => 1,
+        ]);
+
+        $detailPage = $this->actingAs($user)->get(route('rooms.show', $roomType->id));
+        $detailPage->assertOk();
+        $detailPage->assertSee('id="applied_promo_tags"', false);
+        $detailPage->assertSee('evaluateMultiplePromosLocally', false);
+
+        $response = $this->actingAs($user)->post(route('rooms.book', $roomType->id), [
+            'name' => 'Nguyễn Văn D',
+            'phone' => '0907778889',
+            'email' => $user->email,
+            'start_date' => '2026-12-22',
+            'end_date' => '2026-12-23',
+            'rent_type' => 'day',
+            'applied_voucher' => 'EARLYBIRD, VIP200K',
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertRedirect(route('my.bookings'));
+
+        $invoice = Invoice::latest('id')->first();
+        $this->assertNotNull($invoice);
+        $this->assertEquals(2000000.0, (float) $invoice->room_charge);
+        $this->assertEquals(500000.0, (float) $invoice->discount);
+        $this->assertEquals(1500000.0, (float) $invoice->gross_total);
+        $this->assertSame('EARLYBIRD, VIP200K', session('booking_success_data')['promo_code']);
+    }
 }

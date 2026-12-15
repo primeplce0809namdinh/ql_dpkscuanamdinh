@@ -106,7 +106,9 @@ class BookingController extends Controller
         $this->normalizeDateInputs($request);
 
         $validated = $request->validate([
-            'code' => 'nullable|string|max:50',
+            'code' => 'nullable|string|max:255',
+            'codes' => 'nullable|array',
+            'codes.*' => 'string|max:50',
             'room_type_id' => 'required|integer|exists:room_types,id',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
@@ -129,8 +131,9 @@ class BookingController extends Controller
             $rentType
         );
 
-        $evaluation = $promoCodeService->evaluate(
-            $validated['code'] ?? '',
+        $rawInput = ! empty($validated['codes']) ? $validated['codes'] : ($validated['code'] ?? '');
+        $evaluation = $promoCodeService->evaluateMultiple(
+            $rawInput,
             $stay['roomPrice'],
             $stay['numberOfDays']
         );
@@ -138,6 +141,8 @@ class BookingController extends Controller
         return response()->json([
             'valid' => $evaluation['valid'],
             'code' => $evaluation['code'],
+            'codes' => $evaluation['codes'],
+            'items' => $evaluation['items'],
             'discount_amount' => $evaluation['discount_amount'],
             'room_price' => $stay['roomPrice'],
             'nights' => $stay['numberOfDays'],
@@ -163,7 +168,9 @@ class BookingController extends Controller
             'check_out_time' => 'nullable|string|max:10',
             'room_id' => 'nullable|integer|exists:rooms,id',
             'rent_type' => 'required|in:day,week,month,custom',
-            'applied_voucher' => 'nullable|string|max:50',
+            'applied_voucher' => 'nullable|string|max:255',
+            'applied_vouchers' => 'nullable|array',
+            'applied_vouchers.*' => 'string|max:50',
             'services' => 'nullable|array',
             'services.*' => 'exists:services,id',
             'payment_method' => 'nullable|string',
@@ -187,13 +194,17 @@ class BookingController extends Controller
         $numberOfDays = $stay['numberOfDays'];
         $roomPrice = $stay['roomPrice'];
 
-        // 2. Kiểm tra mã giảm giá (nếu khách tự nhập/chọn)
+        // 2. Kiểm tra mã giảm giá (hỗ trợ áp dụng 1 hoặc nhiều mã voucher cùng lúc)
         $discountAmount = 0.0;
         $appliedPromoCode = null;
         $appliedPromoTitle = null;
-        if ($request->filled('applied_voucher')) {
-            $promoResult = $promoCodeService->evaluate(
-                (string) $request->input('applied_voucher'),
+        $rawPromoInput = $request->filled('applied_vouchers')
+            ? $request->input('applied_vouchers')
+            : ($request->filled('applied_voucher') ? (string) $request->input('applied_voucher') : null);
+
+        if ($rawPromoInput !== null) {
+            $promoResult = $promoCodeService->evaluateMultiple(
+                $rawPromoInput,
                 $roomPrice,
                 $numberOfDays
             );
@@ -204,7 +215,9 @@ class BookingController extends Controller
 
             $discountAmount = $promoResult['discount_amount'];
             $appliedPromoCode = $promoResult['code'];
-            $appliedPromoTitle = $promoResult['promo']['title'] ?? null;
+            $appliedPromoTitle = count($promoResult['items']) > 1
+                ? implode(' + ', array_column($promoResult['items'], 'code'))
+                : ($promoResult['promo']['title'] ?? null);
         }
 
         // 3. RÀ SOÁT LOGIC TRÁNH ĐẶT TRÙNG PHÒNG TRONG CÙNG KHOẢNG THỜI GIAN

@@ -211,4 +211,124 @@ class PromoCodeService
             'promo' => $promo,
         ];
     }
+
+    /**
+     * Parse one or multiple promo codes from a comma/whitespace-separated string or array.
+     *
+     * @param  string|array<int, string>|null  $rawCodes
+     * @return array<int, string>
+     */
+    public function parseCodes(string|array|null $rawCodes): array
+    {
+        if (is_array($rawCodes)) {
+            $tokens = $rawCodes;
+        } else {
+            $tokens = preg_split('/[,;\s]+/', (string) $rawCodes, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        }
+
+        $unique = [];
+        foreach ($tokens as $token) {
+            $clean = strtoupper(trim((string) $token));
+            if ($clean !== '' && ! in_array($clean, $unique, true)) {
+                $unique[] = $clean;
+            }
+        }
+
+        return $unique;
+    }
+
+    /**
+     * Validate and stack multiple distinct promo codes against a booking's room charge and nights.
+     *
+     * @param  string|array<int, string>|null  $rawCodes
+     * @return array{
+     *     valid: bool,
+     *     code: ?string,
+     *     codes: array<int, string>,
+     *     discount_amount: float,
+     *     message: string,
+     *     promo: ?array<string, mixed>,
+     *     items: array<int, array{code: string, title: string, badge: string, discount_amount: float}>
+     * }
+     */
+    public function evaluateMultiple(string|array|null $rawCodes, float $roomCharge, int $numberOfDays = 1): array
+    {
+        $codes = $this->parseCodes($rawCodes);
+
+        if (empty($codes)) {
+            return [
+                'valid' => false,
+                'code' => null,
+                'codes' => [],
+                'discount_amount' => 0.0,
+                'message' => 'Vui lòng nhập mã giảm giá.',
+                'promo' => null,
+                'items' => [],
+            ];
+        }
+
+        if (count($codes) === 1) {
+            $single = $this->evaluate($codes[0], $roomCharge, $numberOfDays);
+
+            return [
+                'valid' => $single['valid'],
+                'code' => $single['code'],
+                'codes' => $single['valid'] ? [$codes[0]] : [],
+                'discount_amount' => $single['discount_amount'],
+                'message' => $single['message'],
+                'promo' => $single['promo'],
+                'items' => $single['valid'] && $single['promo'] ? [[
+                    'code' => (string) $single['code'],
+                    'title' => (string) ($single['promo']['title'] ?? $single['code']),
+                    'badge' => (string) ($single['promo']['badge'] ?? ''),
+                    'discount_amount' => $single['discount_amount'],
+                ]] : [],
+            ];
+        }
+
+        $items = [];
+        $totalDiscount = 0.0;
+        $firstPromo = null;
+
+        foreach ($codes as $code) {
+            $eval = $this->evaluate($code, $roomCharge, $numberOfDays);
+            if (! $eval['valid']) {
+                return [
+                    'valid' => false,
+                    'code' => implode(', ', $codes),
+                    'codes' => $codes,
+                    'discount_amount' => 0.0,
+                    'message' => $eval['message'],
+                    'promo' => $eval['promo'],
+                    'items' => [],
+                ];
+            }
+
+            if ($firstPromo === null) {
+                $firstPromo = $eval['promo'];
+            }
+
+            $totalDiscount += (float) $eval['discount_amount'];
+            $items[] = [
+                'code' => (string) $eval['code'],
+                'title' => (string) ($eval['promo']['title'] ?? $eval['code']),
+                'badge' => (string) ($eval['promo']['badge'] ?? ''),
+                'discount_amount' => (float) $eval['discount_amount'],
+            ];
+        }
+
+        $cappedDiscount = max(0.0, min(max(0.0, $roomCharge), round($totalDiscount)));
+        $joinedCodes = implode(', ', $codes);
+        $discountFormatted = number_format($cappedDiscount, 0, ',', '.');
+
+        return [
+            'valid' => true,
+            'code' => $joinedCodes,
+            'codes' => $codes,
+            'discount_amount' => $cappedDiscount,
+            'message' => 'Đã áp dụng '.count($codes).' mã giảm giá ('.implode(' + ', $codes).") — Tổng tiết kiệm {$discountFormatted}đ.",
+            'promo' => $firstPromo,
+            'items' => $items,
+        ];
+    }
 }
