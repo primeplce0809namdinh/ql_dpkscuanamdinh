@@ -28,24 +28,20 @@ class ChatbotKnowledgeService
     private const STOP_WORDS = [
         'toi', 'minh', 'em', 'anh', 'chi', 'ban', 'quy', 'khach', 'ong', 'ba',
         'muon', 'can', 'tim', 'kiem', 'dat', 'book', 'giu', 'cho', 'xem', 'lay',
-        'giu', 'cho', 'xem', 'lay', 'chot', 'chon', 'hoi', 'tu', 'van', 'goi', 'y', 'liet', 'ke', 'nhung',
+        'chot', 'chon', 'hoi', 'liet', 'ke', 'nhung',
         'cac', 'tat', 'ca', 'danh', 'sach', 'thong', 'tin', 'chi', 'tiet', 've',
         'cua', 'voi', 'va', 'hay', 'hoac', 'la', 'gi', 'nao', 'co', 'khong',
-        'duoc', 'nhieu', 'bao', 'gia', 'tien', 'muc', 'tam', 'khoang', 'duoi',
+        'duoc', 'nhieu', 'bao', 'gia', 'tien', 'muc', 'khoang', 'duoi',
         'tren', 'tu', 'den', 'ngay', 'dem', 'nguoi', 'loai', 'hang', 'phan',
-        'khuc', 'phong', 'hotel', 'khach', 'san', 'resort', 'khu', 'vuc', 'dia',
-        'diem', 'thanh', 'pho', 'tinh', 'tai', 'dau', 'trong', 'ngoai', 'gan',
+        'khuc', 'phong', 'hotel', 'khach', 'san', 'resort',
         'view', 'huong', 'dep', 'tot', 'nhat', 're', 'thap', 'khac', 'nua',
-        'them', 'mot', 'sao', 'nhe', 'oi', 'giup', 'ho', 'luon', 'xem',
-        'di', 'con', 'hien', 'nay', 'day', 'kia', 'vua', 'roi', 'truoc', 'sau',
+        'them', 'mot', 'sao', 'nhe', 'oi', 'giup', 'luon',
+        'di', 'con', 'nay', 'day', 'kia', 'truoc', 'sau',
         'nhi', 'nha', 'thi', 'ma', 'nhu', 'the', 'trieu', 'nghin', 'ngan',
-        'dong', 'vnd', 'tr', 'nao', 'du', 'de', 'qua', 'giam', 'uu', 'dai',
-        'khuyen', 'mai', 'mien', 'phi', 'huy', 'bua', 'sang', 'trung', 'tam',
-        'cap', 'doi', 'loc', 'bo', 'ap', 'dung', 'tieu', 'chi', 'sap', 'xep',
-        'trong', 'san', 'sang', 'biet', 'xin', 'vui', 'long', 'chao', 'hi',
-        'hello', 'alo', 'phai', 'chi', 'it', 'nhieu', 'gia', 'ca', 'phong',
-        'gio', 'nhan', 'tra', 'luc', 'som', 'muon', 'trua', 'chieu', 'so',
-        'do', 'ay', 'no', 'vay', 'thu', 'dau', 'tien', 'cuoi', 'cung', 'ten',
+        'dong', 'vnd', 'tr', 'du', 'de', 'qua',
+        'loc', 'bo', 'ap', 'dung', 'xin', 'chao', 'hi',
+        'hello', 'alo', 'phai', 'it', 'gio', 'nhan', 'tra', 'luc', 'so',
+        'do', 'ay', 'no', 'vay', 'thu', 'dau', 'cuoi', 'cung', 'ten',
     ];
 
     /**
@@ -839,9 +835,9 @@ class ChatbotKnowledgeService
             }
         }
 
-        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ trước các cụm từ hỏi tiện nghi/quy định & đại từ ngữ cảnh)
+        // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ cụm từ hội thoại theo cụm nguyên vẹn trước khi tách từ dừng)
         $normForTokens = trim((string) preg_replace(
-            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong|phong do|phong nay|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san do|khach san nay|khach san kia|hang phong do|hang phong nay|can do|can nay|cai do|cai nay|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/',
+            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong|vui long|thanh pho|khu vuc|dia diem|danh sach|tat ca|tu van|goi y|tim kiem|hien nay|vua roi|trung tam|bua sang|uu dai|khuyen mai|mien phi|tieu chi|sap xep|san sang|gio nhan|gio tra|phong do|phong nay|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san do|khach san nay|khach san kia|hang phong do|hang phong nay|can do|can nay|cai do|cai nay|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/',
             ' ',
             $norm
         ));

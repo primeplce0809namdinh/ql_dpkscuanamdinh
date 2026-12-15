@@ -194,4 +194,33 @@ class ChatbotPriceInquiryTest extends TestCase
         $outOfScope->assertOk();
         $this->assertStringContainsString('chỉ hỗ trợ', (string) $outOfScope->json('reply'));
     }
+
+    public function test_partial_hotel_name_like_thanh_long_hotel_matches_exact_room_across_catalog(): void
+    {
+        $otherRoom = RoomType::create([
+            'name' => 'La Casa Hanoi Hotel - Classic Garden View',
+            'category' => 'Cao cấp',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 1450000,
+            'capacity' => 2,
+        ]);
+
+        $thanhLong = RoomType::create([
+            'name' => 'Thanh Long Hotel - Tra Khuc - Premier Ocean Suite',
+            'category' => 'Thương gia',
+            'location' => 'Ho Chi Minh City, VN',
+            'price_per_day' => 2010000,
+            'capacity' => 2,
+        ]);
+
+        $response = $this->postJson(route('chatbot.send'), [
+            'message' => 'thanh long hotel',
+        ]);
+
+        $response->assertOk();
+        $this->assertSame($thanhLong->id, $response->json('cards.0.id'));
+        $this->assertNotSame($otherRoom->id, $response->json('cards.0.id'));
+        $this->assertStringContainsString('Thanh Long Hotel - Tra Khuc - Premier Ocean Suite', (string) $response->json('reply'));
+        $this->assertStringNotContainsString('700 hạng phòng', (string) $response->json('reply'));
+    }
 }
