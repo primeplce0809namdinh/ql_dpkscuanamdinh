@@ -568,11 +568,6 @@
             </a>
 
             <div class="mam-menu-list">
-                <a href="{{ route('profile.edit') }}#member-tier" class="mam-menu-item">
-                    <span class="mam-menu-icon"><i class="fa-solid fa-coins"></i></span>
-                    <span class="mam-menu-label">{{ number_format($loyalty['points']) }} Điểm thưởng</span>
-                </a>
-
                 <a href="{{ route('profile.edit') }}#profile-info" class="mam-menu-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}">
                     <span class="mam-menu-icon"><i class="fa-regular fa-user"></i></span>
                     <span class="mam-menu-label">Chỉnh sửa hồ sơ</span>
@@ -581,7 +576,7 @@
                 @if($user->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="mam-menu-item {{ request()->routeIs('admin.*') ? 'is-active' : '' }}">
                         <span class="mam-menu-icon"><i class="fa-solid fa-gauge-high"></i></span>
-                        <span class="mam-menu-label">Trang quản trị PMS</span>
+                        <span class="mam-menu-label">Trang quản trị</span>
                     </a>
                 @endif
 
