@@ -292,7 +292,6 @@
                         <div class="font-serif font-bold text-sm text-white tracking-wide truncate">Khách Sạn 3 Miền</div>
                         <div class="brand-subtitle text-[10.5px] text-amber-300 font-semibold flex items-center gap-1.5">
                             <span>Quản lý khách sạn</span>
-                            <span class="bg-amber-400/20 border border-amber-400/30 px-1.5 py-0.2 rounded text-[9px]">PMS v2.0</span>
                         </div>
                     </div>
                 </a>
