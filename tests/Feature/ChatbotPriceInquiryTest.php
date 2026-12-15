@@ -246,5 +246,22 @@ class ChatbotPriceInquiryTest extends TestCase
         $this->assertStringContainsString('TTR Moonstone Apart Hotel', (string) $ttrTurn2->json('reply'));
         $this->assertStringContainsString('6.960.000đ/đêm', (string) $ttrTurn2->json('reply'));
         $this->assertStringNotContainsString('hạng phòng phù hợp', (string) $ttrTurn2->json('reply'));
+
+        $thangLong = RoomType::create([
+            'name' => 'Thang Long Opera Hotel - Classic Garden View',
+            'category' => 'Hạng sang',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 7650000,
+            'capacity' => 2,
+        ]);
+
+        $ttrTurn3 = $this->postJson(route('chatbot.send'), [
+            'message' => 'giá 1 tháng là bao nhiêu',
+        ]);
+        $ttrTurn3->assertOk();
+        $this->assertSame($ttrMoonstone->id, $ttrTurn3->json('cards.0.id'));
+        $this->assertNotSame($thangLong->id, $ttrTurn3->json('cards.0.id'));
+        $this->assertStringContainsString('TTR Moonstone Apart Hotel', (string) $ttrTurn3->json('reply'));
+        $this->assertStringNotContainsString('Thang Long Opera Hotel', (string) $ttrTurn3->json('reply'));
     }
 }

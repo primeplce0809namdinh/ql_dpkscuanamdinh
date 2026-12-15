@@ -290,10 +290,11 @@ class ChatbotController extends Controller
             return $this->respondWithHistory($data['message'], $gemini->cleanBotResponse($reply), $cards);
         }
 
-        // Xác định phòng cụ thể (khớp đích danh hoặc ngữ cảnh "phòng đó / cái đầu tiên / đặt phòng này")
+        // Xác định phòng cụ thể (khớp đích danh hoặc ngữ cảnh "phòng đó / cái đầu tiên / đặt phòng này" hoặc hỏi nối tiếp giá/tiện ích/quy định)
         $exactMatchedRoom = ($searchMode === 'exact_room') ? ($searchResult['best_room'] ?? null) : null;
+        $isSystemWideAsk = (bool) preg_match('/\b(hệ thống|tất cả|bên bạn|khách sạn bạn|rẻ nhất|đắt nhất|khoảng giá|từ bao nhiêu|chung)\b/iu', $lowerMsg);
 
-        if (! $exactMatchedRoom && $searchMode === 'general' && ($hasContextualRef || $isContextual || $isBooking)) {
+        if (! $exactMatchedRoom && $searchMode === 'general' && ($hasContextualRef || $isContextual || $isBooking || (($isPriceInquiry || $isAmenitiesInquiry || $isPolicyInquiry) && ! $isSystemWideAsk && session()->has('last_matched_room')))) {
             $contextRoom = $this->resolveActiveContextRoom($request, $history, $data['message']);
             if ($contextRoom) {
                 $exactMatchedRoom = $contextRoom;

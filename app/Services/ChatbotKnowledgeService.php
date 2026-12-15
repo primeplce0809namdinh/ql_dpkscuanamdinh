@@ -838,7 +838,7 @@ class ChatbotKnowledgeService
 
         // 9. Trích xuất các từ khóa TÊN KHÁCH SẠN / PHÒNG còn lại (loại bỏ cụm từ hội thoại theo cụm nguyên vẹn trước khi tách từ dừng)
         $normForTokens = trim((string) preg_replace(
-            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong|vui long|thanh pho|khu vuc|dia diem|danh sach|tat ca|tu van|goi y|tim kiem|hien nay|vua roi|trung tam|bua sang|uu dai|khuyen mai|mien phi|tieu chi|sap xep|san sang|gio nhan|gio tra|phong do|phong nay|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san do|khach san nay|khach san kia|hang phong do|hang phong nay|can do|can nay|cai do|cai nay|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/',
+            '/\b(?:tien nghi|tien ich|quy dinh|noi quy|chinh sach|luu tru|noi that|trang bi|nhu the nao|nhu nao|ra sao|bao gom gi|co nhung gi|thu tuc|hoan tien|huy phong|vui long|thanh pho|khu vuc|dia diem|danh sach|tat ca|tu van|goi y|tim kiem|hien nay|vua roi|trung tam|bua sang|uu dai|khuyen mai|mien phi|tieu chi|sap xep|san sang|gio nhan|gio tra|(?:\d+|mot|theo|gia)\s*(?:thang|tuan|ngay|dem)|(?:thang|tuan|ngay|dem)\s*(?:la bao nhieu|bao nhieu)|phong do|phong nay|phong kia|phong ay|phong day|phong vua roi|phong truoc|khach san do|khach san nay|khach san kia|hang phong do|hang phong nay|can do|can nay|cai do|cai nay|cai kia|cai dau tien|phong dau tien|cai thu \d+|phong thu \d+|o do|o day|cua no)\b/',
             ' ',
             $norm
         ));
