@@ -255,22 +255,31 @@ class BookingController extends Controller
             $roomType,
             $vietQrService
         ) {
-            // 4. Tạo hoặc tìm Khách hàng
+            // 4. Tạo hoặc tìm Khách hàng (tách biệt theo email/tên để không dính nhầm SĐT dùng chung khi test)
             $email = $request->email ?: (auth()->check() ? auth()->user()->email : null);
             $voucherNote = $appliedPromoCode
                 ? '[Mã giảm giá: '.$appliedPromoCode.' (-'.number_format($discountAmount, 0, ',', '.').'đ)] '
                 : '';
             $guestNotes = trim($voucherNote.($request->notes ?? ''));
+
+            $guestCriteria = $email
+                ? ['phone' => $request->phone, 'email' => $email]
+                : ['phone' => $request->phone, 'name' => $request->name];
+
             $guest = Guest::firstOrCreate(
-                ['phone' => $request->phone],
+                $guestCriteria,
                 [
                     'name' => $request->name,
                     'email' => $email,
                     'notes' => $guestNotes,
                 ]
             );
-            if (! $guest->wasRecentlyCreated && $guestNotes !== '') {
-                $guest->update(['notes' => $guestNotes]);
+            if (! $guest->wasRecentlyCreated) {
+                $updates = ['name' => $request->name];
+                if ($guestNotes !== '') {
+                    $updates['notes'] = $guestNotes;
+                }
+                $guest->update($updates);
             }
 
             // 5. Tính phí Dịch vụ đi kèm

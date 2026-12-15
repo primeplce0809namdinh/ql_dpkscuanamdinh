@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Guest;
 use App\Models\Invoice;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
@@ -197,5 +199,54 @@ class PromoCodeBookingTest extends TestCase
 
         $response->assertSessionHas('error');
         $this->assertDatabaseCount('reservations', 0);
+    }
+
+    public function test_customer_booking_with_shared_phone_does_not_reuse_admin_guest_identity(): void
+    {
+        Guest::create([
+            'name' => 'Admin',
+            'phone' => '0922537272',
+            'email' => 'admin@gmail.com',
+        ]);
+
+        $customer = User::factory()->create([
+            'name' => 'Kordon',
+            'email' => 'kordon@example.com',
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $roomType = RoomType::create([
+            'name' => 'Hotel Le Joyau Bleu Hanoi - Royal Family Suite',
+            'category' => 'Cao cấp',
+            'location' => 'Hanoi, VN',
+            'price_per_day' => 2500000,
+            'capacity' => 3,
+        ]);
+
+        $room = Room::create([
+            'room_type_id' => $roomType->id,
+            'room_number' => '69501',
+            'floor' => 'Tầng 2',
+            'status' => 'Clean',
+        ]);
+
+        $response = $this->actingAs($customer)->post(route('rooms.book', $roomType->id), [
+            'name' => 'Kordon',
+            'phone' => '0922537272',
+            'email' => $customer->email,
+            'start_date' => '2026-12-24',
+            'end_date' => '2026-12-26',
+            'rent_type' => 'day',
+            'room_id' => $room->id,
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertRedirect(route('my.bookings'));
+
+        $reservation = Reservation::with('guest')->latest('id')->first();
+        $this->assertNotNull($reservation);
+        $this->assertSame('Kordon', $reservation->guest->name);
+        $this->assertSame('kordon@example.com', $reservation->guest->email);
+        $this->assertSame('0922537272', $reservation->guest->phone);
     }
 }
