@@ -263,5 +263,44 @@ class ChatbotPriceInquiryTest extends TestCase
         $this->assertNotSame($thangLong->id, $ttrTurn3->json('cards.0.id'));
         $this->assertStringContainsString('TTR Moonstone Apart Hotel', (string) $ttrTurn3->json('reply'));
         $this->assertStringNotContainsString('Thang Long Opera Hotel', (string) $ttrTurn3->json('reply'));
+
+        $sonata = RoomType::create([
+            'name' => 'Sonata Resort & Spa - Premier Ocean Suite',
+            'category' => 'Cao cấp',
+            'location' => 'Phan Thiet, VN',
+            'price_per_day' => 1720000,
+            'price_per_week' => 10320000,
+            'price_per_month' => 37840000,
+            'capacity' => 2,
+        ]);
+
+        $sonataTurn1 = $this->postJson(route('chatbot.send'), [
+            'message' => 'phòng sonata',
+        ]);
+        $sonataTurn1->assertOk();
+        $this->assertSame($sonata->id, $sonataTurn1->json('cards.0.id'));
+
+        $sonataTurnMonth = $this->postJson(route('chatbot.send'), [
+            'message' => 'giá phòng 1 tháng',
+        ]);
+        $sonataTurnMonth->assertOk();
+        $this->assertSame($sonata->id, $sonataTurnMonth->json('cards.0.id'));
+        $this->assertStringContainsString('Sonata Resort & Spa', (string) $sonataTurnMonth->json('reply'));
+        $this->assertStringContainsString('37.840.000đ/tháng', (string) $sonataTurnMonth->json('reply'));
+        $this->assertStringNotContainsString('hạng phòng phù hợp', (string) $sonataTurnMonth->json('reply'));
+
+        $sonataTurnWeek = $this->postJson(route('chatbot.send'), [
+            'message' => 'giá theo tuần',
+        ]);
+        $sonataTurnWeek->assertOk();
+        $this->assertSame($sonata->id, $sonataTurnWeek->json('cards.0.id'));
+        $this->assertStringContainsString('10.320.000đ/tuần', (string) $sonataTurnWeek->json('reply'));
+
+        $sonataTurnDay = $this->postJson(route('chatbot.send'), [
+            'message' => 'giá theo ngày',
+        ]);
+        $sonataTurnDay->assertOk();
+        $this->assertSame($sonata->id, $sonataTurnDay->json('cards.0.id'));
+        $this->assertStringContainsString('1.720.000đ/đêm', (string) $sonataTurnDay->json('reply'));
     }
 }

@@ -578,7 +578,16 @@ PROMPT;
                     ? "Còn {$r['available_rooms_count']}/{$r['total_physical_rooms']} phòng trống"
                     : 'Đang sẵn sàng đón khách';
 
-                return "Dạ, em xin báo giá chi tiết của hạng phòng {$r['name']} ({$r['category']} • {$r['location']}) ạ:\n\n"
+                $focusLine = '';
+                if (preg_match('/\b(?:\d+|mot|theo)?\s*thang\b/', $norm)) {
+                    $focusLine = "\n👉 Giá thuê theo tháng: {$pMonth}";
+                } elseif (preg_match('/\b(?:\d+|mot|theo)?\s*tuan\b/', $norm)) {
+                    $focusLine = "\n👉 Giá thuê theo tuần: {$pWeek}";
+                } elseif (preg_match('/\b(?:\d+|mot|theo)?\s*(?:ngay|dem)\b/', $norm)) {
+                    $focusLine = "\n👉 Giá thuê theo ngày: {$p}";
+                }
+
+                return "Dạ, em xin báo giá chi tiết của hạng phòng {$r['name']} ({$r['category']} • {$r['location']}) ạ:{$focusLine}\n\n"
                     ."• Giá thuê theo ngày: {$p}\n"
                     ."• Giá thuê theo tuần: {$pWeek}\n"
                     ."• Giá thuê theo tháng: {$pMonth}\n"
@@ -652,6 +661,11 @@ PROMPT;
                 ."2. Thủ tục nhận phòng: Mang theo CCCD hoặc Hộ chiếu hợp lệ khớp thông tin người đặt.\n"
                 ."3. Thanh toán & Cọc: Hỗ trợ đặt cọc trước 50% qua VietQR hoặc thanh toán 100% tại quầy lễ tân.\n"
                 .'4. Hủy phòng & Hoàn tiền: Khách có thể tự hủy đơn hoặc gửi yêu cầu hoàn tiền trực tuyến tại /my-refunds.';
+        }
+
+        if ($isPriceInquiry) {
+            return "Dạ, mỗi hạng phòng tại Khách Sạn 3 Miền đều có bảng giá riêng theo ngày, theo tuần và theo tháng ạ.\n\n"
+                ."Quý khách vui lòng cho em biết tên khách sạn hoặc phòng muốn hỏi (ví dụ: 'giá phòng Sonata 1 tháng' hoặc nhắn tên khách sạn trước) để em báo đúng mức giá ngày/tuần/tháng chi tiết nhé!";
         }
 
         // 7. Fallback lọc phòng nếu gọi trực tiếp fallbackSmartReply mà không đi qua analyzeAndSearchRooms
@@ -774,7 +788,7 @@ PROMPT;
         $norm = $this->removeVietnameseAccents($message);
 
         return (bool) preg_match(
-            '/\b(bao nhieu tien|nhieu tien|may tien|gia bao nhieu|gia the nao|gia nhu the nao|gia ca|gia phong|gia thue|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien phong|gia ngay|gia tuan|gia thang)\b/',
+            '/\b(bao nhieu tien|nhieu tien|may tien|gia bao nhieu|gia the nao|gia nhu the nao|gia ca|gia phong|gia thue|muc gia|het bao nhieu|ton bao nhieu|bao nhieu|tien phong|gia ngay|gia tuan|gia thang|gia theo ngay|gia theo tuan|gia theo thang|theo ngay|theo tuan|theo thang|gia 1 ngay|gia 1 tuan|gia 1 thang|1 ngay|1 tuan|1 thang)\b/',
             $norm
         );
     }
