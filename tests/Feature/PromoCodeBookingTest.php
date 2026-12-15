@@ -273,8 +273,9 @@ class PromoCodeBookingTest extends TestCase
 
         $detailPage = $this->actingAs($customer)->get(route('rooms.show', $roomType->id));
         $detailPage->assertOk();
-        $detailPage->assertSee('pickRandomAvailableRoom', false);
-        $detailPage->assertSee('Chọn ngẫu nhiên 1 số phòng trống');
+        $detailPage->assertDontSee('id="booking_room_id"', false);
+        $detailPage->assertDontSee('pickRandomAvailableRoom', false);
+        $detailPage->assertDontSee('Chọn ngẫu nhiên 1 số phòng trống');
 
         $response = $this->actingAs($customer)->post(route('rooms.book', $roomType->id), [
             'name' => $customer->name,
@@ -283,7 +284,6 @@ class PromoCodeBookingTest extends TestCase
             'start_date' => '2026-12-28',
             'end_date' => '2026-12-29',
             'rent_type' => 'day',
-            'room_id' => '',
             'payment_method' => 'counter',
         ]);
 
