@@ -1440,16 +1440,22 @@
                                     <span><i class="fa-solid fa-door-open" style="color: #1e3a8a; margin-right: 4px;"></i>Chọn số phòng</span>
                                     <a href="#room-numbers-section" style="font-size: 10px; color: #2563eb; text-decoration: underline; font-weight: 700;">Xem sơ đồ phòng &darr;</a>
                                 </label>
-                                <select name="room_id" id="booking_room_id" class="compact-input" style="cursor: pointer; font-weight: 600; color: #1e293b;" onchange="highlightPhysicalRoomCard(this.value)">
-                                    <option value="">✨ Tự động chọn số phòng trống tốt nhất</option>
-                                    @foreach($physicalRoomsList as $pRoom)
-                                        <option value="{{ $pRoom['id'] }}"
-                                            {{ (string) old('room_id') === (string) $pRoom['id'] ? 'selected' : '' }}
-                                            {{ !$pRoom['is_available'] ? 'disabled' : '' }}>
-                                            Phòng {{ $pRoom['room_number'] }} ({{ $pRoom['floor'] }}) — {{ $pRoom['status_label'] }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <div style="display: flex; align-items: stretch; gap: 6px;">
+                                    <select name="room_id" id="booking_room_id" class="compact-input" style="flex: 1; min-width: 0; cursor: pointer; font-weight: 600; color: #1e293b;" onchange="highlightPhysicalRoomCard(this.value)">
+                                        <option value="">🎲 Chọn ngẫu nhiên 1 số phòng trống</option>
+                                        @foreach($physicalRoomsList as $pRoom)
+                                            <option value="{{ $pRoom['id'] }}"
+                                                data-room-number="{{ $pRoom['room_number'] }}"
+                                                {{ (string) old('room_id') === (string) $pRoom['id'] ? 'selected' : '' }}
+                                                {{ !$pRoom['is_available'] ? 'disabled' : '' }}>
+                                                Phòng {{ $pRoom['room_number'] }} ({{ $pRoom['floor'] }}) — {{ $pRoom['status_label'] }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <button type="button" onclick="pickRandomAvailableRoom(this)" title="Chọn ngẫu nhiên 1 trong các phòng còn trống" style="padding: 0 11px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.2s;">
+                                        🎲 Ngẫu nhiên
+                                    </button>
+                                </div>
                             </div>
                         @endif
 
@@ -2123,6 +2129,29 @@
                 roomSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else if (tileEl) {
                 highlightPhysicalRoomCard(roomId);
+            }
+        }
+
+        function pickRandomAvailableRoom(btnEl) {
+            const roomSelect = document.getElementById('booking_room_id');
+            if (!roomSelect) return;
+
+            const availableOpts = Array.from(roomSelect.options).filter(opt => opt.value !== '' && !opt.disabled);
+            if (availableOpts.length === 0) return;
+
+            let pool = availableOpts;
+            if (availableOpts.length > 1 && roomSelect.value) {
+                const others = availableOpts.filter(opt => opt.value !== roomSelect.value);
+                if (others.length > 0) pool = others;
+            }
+
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            roomSelect.value = picked.value;
+            highlightPhysicalRoomCard(picked.value);
+
+            if (btnEl) {
+                const roomNo = picked.dataset.roomNumber || '';
+                btnEl.textContent = roomNo ? `🎲 P.${roomNo}` : '🎲 Đã chọn';
             }
         }
 

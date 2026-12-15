@@ -249,4 +249,46 @@ class PromoCodeBookingTest extends TestCase
         $this->assertSame('kordon@example.com', $reservation->guest->email);
         $this->assertSame('0922537272', $reservation->guest->phone);
     }
+
+    public function test_admin_custom_room_numbers_create_floors_and_booking_assigns_randomly_among_available_rooms(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+
+        $this->actingAs($admin)->post(route('admin.room-types.store'), [
+            'name' => 'Khách sạn 3 Miền - Boutique Custom Rooms',
+            'category' => 'Cao cấp',
+            'location' => 'Đà Nẵng, Việt Nam',
+            'capacity' => 2,
+            'price_per_day' => 1500000,
+            'custom_room_numbers' => '203, 302, 540',
+        ])->assertRedirect(route('admin.room-types.index'));
+
+        $roomType = RoomType::where('name', 'Khách sạn 3 Miền - Boutique Custom Rooms')->with('rooms')->first();
+        $this->assertNotNull($roomType);
+        $this->assertCount(3, $roomType->rooms);
+        $this->assertSame('Tầng 2', $roomType->rooms->firstWhere('room_number', '203')?->floor);
+        $this->assertSame('Tầng 3', $roomType->rooms->firstWhere('room_number', '302')?->floor);
+        $this->assertSame('Tầng 5', $roomType->rooms->firstWhere('room_number', '540')?->floor);
+
+        $detailPage = $this->actingAs($customer)->get(route('rooms.show', $roomType->id));
+        $detailPage->assertOk();
+        $detailPage->assertSee('pickRandomAvailableRoom', false);
+        $detailPage->assertSee('Chọn ngẫu nhiên 1 số phòng trống');
+
+        $response = $this->actingAs($customer)->post(route('rooms.book', $roomType->id), [
+            'name' => $customer->name,
+            'phone' => '0908111222',
+            'email' => $customer->email,
+            'start_date' => '2026-12-28',
+            'end_date' => '2026-12-29',
+            'rent_type' => 'day',
+            'room_id' => '',
+            'payment_method' => 'counter',
+        ]);
+
+        $response->assertRedirect(route('my.bookings'));
+        $bookingData = session('booking_success_data');
+        $this->assertContains((string) ($bookingData['room_number'] ?? ''), ['203', '302', '540']);
+    }
 }

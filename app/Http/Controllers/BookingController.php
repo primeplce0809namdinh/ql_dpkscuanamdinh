@@ -236,7 +236,8 @@ class BookingController extends Controller
             }
             $availableRoom = $chosenRoom;
         } else {
-            $availableRoom = $candidateRooms->whereNotIn('id', $busyRoomIds)->first();
+            $freeRooms = $candidateRooms->whereNotIn('id', $busyRoomIds)->values();
+            $availableRoom = $freeRooms->isNotEmpty() ? $freeRooms->random() : null;
         }
 
         if (! $availableRoom) {

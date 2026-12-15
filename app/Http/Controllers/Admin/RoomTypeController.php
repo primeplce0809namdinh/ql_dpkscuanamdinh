@@ -8,6 +8,7 @@ use App\Models\Room;
 use App\Models\RoomType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -81,13 +82,13 @@ class RoomTypeController extends Controller
         // 1. Xử lý tải ảnh đại diện từ máy tính lên
         if ($request->hasFile('image_file')) {
             $file = $request->file('image_file');
-            $fileName = 'room_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $fileName = 'room_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $targetDir = public_path('uploads/rooms');
-            if (!file_exists($targetDir)) {
+            if (! file_exists($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
             $file->move($targetDir, $fileName);
-            $validated['image'] = '/uploads/rooms/' . $fileName;
+            $validated['image'] = '/uploads/rooms/'.$fileName;
         }
 
         // 2. Chuyển mảng tiện ích thành chuỗi JSON để lưu vào CSDL
@@ -107,15 +108,15 @@ class RoomTypeController extends Controller
         $roomType = RoomType::create($dbData);
 
         // 4. Lưu ảnh đại diện vào Thư viện Media tập trung nếu có bảng media_files
-        if (!empty($validated['image']) && Schema::hasTable('media_files')) {
+        if (! empty($validated['image']) && Schema::hasTable('media_files')) {
             try {
                 $imgName = basename($validated['image']);
-                $publicPath = public_path('uploads/rooms/' . $imgName);
+                $publicPath = public_path('uploads/rooms/'.$imgName);
                 $fileSize = file_exists($publicPath) ? filesize($publicPath) : 0;
 
                 MediaFile::create([
                     'folder' => 'hotels/rooms',
-                    'title' => $roomType->name . ' - Ảnh đại diện',
+                    'title' => $roomType->name.' - Ảnh đại diện',
                     'filename' => $imgName,
                     'original_name' => $imgName,
                     'path' => $validated['image'],
@@ -128,7 +129,7 @@ class RoomTypeController extends Controller
                     'sort_order' => 0,
                 ]);
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('MediaFile store primary error: ' . $e->getMessage());
+                Log::warning('MediaFile store primary error: '.$e->getMessage());
             }
         }
 
@@ -136,57 +137,69 @@ class RoomTypeController extends Controller
         if ($request->hasFile('gallery_files') && Schema::hasTable('media_files')) {
             $sort = 1;
             foreach ($request->file('gallery_files') as $gFile) {
-                if (!$gFile->isValid()) {
+                if (! $gFile->isValid()) {
                     continue;
                 }
 
-                $gName = 'room_gal_' . time() . '_' . uniqid() . '.' . $gFile->getClientOriginalExtension();
+                $gName = 'room_gal_'.time().'_'.uniqid().'.'.$gFile->getClientOriginalExtension();
                 $targetDir = public_path('uploads/rooms');
-                if (!file_exists($targetDir)) {
+                if (! file_exists($targetDir)) {
                     mkdir($targetDir, 0755, true);
                 }
                 $gFile->move($targetDir, $gName);
-                $gUrl = '/uploads/rooms/' . $gName;
-                $savedPath = $targetDir . DIRECTORY_SEPARATOR . $gName;
+                $gUrl = '/uploads/rooms/'.$gName;
+                $savedPath = $targetDir.DIRECTORY_SEPARATOR.$gName;
                 $fileSize = file_exists($savedPath) ? filesize($savedPath) : $gFile->getSize();
 
                 try {
                     MediaFile::create([
                         'folder' => 'hotels/rooms',
-                        'title' => $roomType->name . ' - Ảnh chi tiết ' . $sort,
+                        'title' => $roomType->name.' - Ảnh chi tiết '.$sort,
                         'filename' => $gName,
                         'original_name' => $gFile->getClientOriginalName(),
                         'path' => $gUrl,
                         'thumbnail_path' => $gUrl,
                         'mime_type' => $gFile->getClientMimeType() ?: 'image/jpeg',
                         'file_size' => $fileSize,
-                        'alt_text' => $roomType->name . ' - Ảnh chi tiết',
+                        'alt_text' => $roomType->name.' - Ảnh chi tiết',
                         'room_type_id' => $roomType->id,
                         'is_featured' => false,
                         'sort_order' => $sort,
                     ]);
                     $sort++;
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('MediaFile store gallery error: ' . $e->getMessage());
+                    Log::warning('MediaFile store gallery error: '.$e->getMessage());
                 }
             }
         }
 
         // 6. Tự động tạo các số phòng vật lý theo danh sách nhập tay hoặc số lượng chọn
         $customNumbers = trim((string) $request->input('custom_room_numbers', ''));
-        if (!empty($customNumbers)) {
+        $duplicateNumbers = [];
+        if (! empty($customNumbers)) {
             $splitNumbers = preg_split('/[,;\s]+/', $customNumbers, -1, PREG_SPLIT_NO_EMPTY);
             foreach ($splitNumbers as $num) {
                 $trimmed = trim($num);
-                if (!empty($trimmed)) {
-                    Room::firstOrCreate(
-                        ['room_number' => $trimmed],
-                        [
-                            'room_type_id' => $roomType->id,
-                            'floor' => 'Tầng ' . max(1, min(9, $roomType->id)),
-                            'status' => 'Clean',
-                        ]
-                    );
+                if (! empty($trimmed)) {
+                    $existingRoom = Room::where('room_number', $trimmed)->first();
+                    if ($existingRoom) {
+                        if ((int) $existingRoom->room_type_id !== (int) $roomType->id) {
+                            $duplicateNumbers[] = $trimmed;
+                        }
+
+                        continue;
+                    }
+
+                    $inferredFloor = preg_match('/^([1-9])\d{2,}$/', $trimmed, $fm)
+                        ? 'Tầng '.$fm[1]
+                        : 'Tầng '.max(1, min(9, $roomType->id));
+
+                    Room::create([
+                        'room_number' => $trimmed,
+                        'room_type_id' => $roomType->id,
+                        'floor' => $inferredFloor,
+                        'status' => 'Clean',
+                    ]);
                 }
             }
         } else {
@@ -194,10 +207,10 @@ class RoomTypeController extends Controller
             if ($initialRooms > 0) {
                 for ($i = 1; $i <= $initialRooms; $i++) {
                     Room::firstOrCreate(
-                        ['room_number' => (string)(($roomType->id * 100) + $i)],
+                        ['room_number' => (string) (($roomType->id * 100) + $i)],
                         [
                             'room_type_id' => $roomType->id,
-                            'floor' => 'Tầng ' . max(1, min(9, $roomType->id)),
+                            'floor' => 'Tầng '.max(1, min(9, $roomType->id)),
                             'status' => 'Clean',
                         ]
                     );
@@ -205,7 +218,12 @@ class RoomTypeController extends Controller
             }
         }
 
-        return redirect()->route('admin.room-types.index')->with('success', 'Đã thêm hạng phòng "' . $roomType->name . '" kèm danh sách số phòng vào CSDL thành công!');
+        $redirect = redirect()->route('admin.room-types.index')->with('success', 'Đã thêm hạng phòng "'.$roomType->name.'" kèm danh sách số phòng vào CSDL thành công!');
+        if (! empty($duplicateNumbers)) {
+            $redirect->with('info', 'Lưu ý: Số phòng '.implode(', ', $duplicateNumbers).' đã tồn tại ở hạng phòng khác nên được giữ nguyên.');
+        }
+
+        return $redirect;
     }
 
     /**
@@ -214,6 +232,7 @@ class RoomTypeController extends Controller
     public function edit(int $id): View
     {
         $roomType = RoomType::with(['rooms', 'mediaFiles'])->findOrFail($id);
+
         return view('admin.room_types.edit', compact('roomType'));
     }
 
@@ -247,13 +266,13 @@ class RoomTypeController extends Controller
         // 1. Xử lý tải ảnh đại diện mới từ máy tính nếu có
         if ($request->hasFile('image_file')) {
             $file = $request->file('image_file');
-            $fileName = 'room_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $fileName = 'room_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $targetDir = public_path('uploads/rooms');
-            if (!file_exists($targetDir)) {
+            if (! file_exists($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
             $file->move($targetDir, $fileName);
-            $validated['image'] = '/uploads/rooms/' . $fileName;
+            $validated['image'] = '/uploads/rooms/'.$fileName;
         }
 
         // 2. Chuyển mảng tiện ích thành chuỗi JSON
@@ -273,17 +292,17 @@ class RoomTypeController extends Controller
         $roomType->update($dbData);
 
         // 4. Đồng bộ ảnh đại diện vào Thư viện Media nếu có
-        if (!empty($validated['image']) && Schema::hasTable('media_files')) {
+        if (! empty($validated['image']) && Schema::hasTable('media_files')) {
             try {
                 $imgName = basename($validated['image']);
-                $publicPath = public_path('uploads/rooms/' . $imgName);
+                $publicPath = public_path('uploads/rooms/'.$imgName);
                 $fileSize = file_exists($publicPath) ? filesize($publicPath) : 0;
 
                 MediaFile::updateOrCreate(
                     ['room_type_id' => $roomType->id, 'is_featured' => true],
                     [
                         'folder' => 'hotels/rooms',
-                        'title' => $roomType->name . ' - Ảnh đại diện',
+                        'title' => $roomType->name.' - Ảnh đại diện',
                         'filename' => $imgName,
                         'original_name' => $imgName,
                         'path' => $validated['image'],
@@ -294,7 +313,7 @@ class RoomTypeController extends Controller
                     ]
                 );
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('MediaFile update primary error: ' . $e->getMessage());
+                Log::warning('MediaFile update primary error: '.$e->getMessage());
             }
         }
 
@@ -302,43 +321,43 @@ class RoomTypeController extends Controller
         if ($request->hasFile('gallery_files') && Schema::hasTable('media_files')) {
             $sort = $roomType->mediaFiles()->count() + 1;
             foreach ($request->file('gallery_files') as $gFile) {
-                if (!$gFile->isValid()) {
+                if (! $gFile->isValid()) {
                     continue;
                 }
 
-                $gName = 'room_gal_' . time() . '_' . uniqid() . '.' . $gFile->getClientOriginalExtension();
+                $gName = 'room_gal_'.time().'_'.uniqid().'.'.$gFile->getClientOriginalExtension();
                 $targetDir = public_path('uploads/rooms');
-                if (!file_exists($targetDir)) {
+                if (! file_exists($targetDir)) {
                     mkdir($targetDir, 0755, true);
                 }
                 $gFile->move($targetDir, $gName);
-                $gUrl = '/uploads/rooms/' . $gName;
-                $savedPath = $targetDir . DIRECTORY_SEPARATOR . $gName;
+                $gUrl = '/uploads/rooms/'.$gName;
+                $savedPath = $targetDir.DIRECTORY_SEPARATOR.$gName;
                 $fileSize = file_exists($savedPath) ? filesize($savedPath) : $gFile->getSize();
 
                 try {
                     MediaFile::create([
                         'folder' => 'hotels/rooms',
-                        'title' => $roomType->name . ' - Ảnh chi tiết ' . $sort,
+                        'title' => $roomType->name.' - Ảnh chi tiết '.$sort,
                         'filename' => $gName,
                         'original_name' => $gFile->getClientOriginalName(),
                         'path' => $gUrl,
                         'thumbnail_path' => $gUrl,
                         'mime_type' => $gFile->getClientMimeType() ?: 'image/jpeg',
                         'file_size' => $fileSize,
-                        'alt_text' => $roomType->name . ' - Ảnh chi tiết',
+                        'alt_text' => $roomType->name.' - Ảnh chi tiết',
                         'room_type_id' => $roomType->id,
                         'is_featured' => false,
                         'sort_order' => $sort,
                     ]);
                     $sort++;
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('MediaFile update gallery error: ' . $e->getMessage());
+                    Log::warning('MediaFile update gallery error: '.$e->getMessage());
                 }
             }
         }
 
-        return redirect()->route('admin.room-types.index')->with('success', 'Đã cập nhật thông tin và hình ảnh hạng phòng "' . $roomType->name . '" thành công!');
+        return redirect()->route('admin.room-types.index')->with('success', 'Đã cập nhật thông tin và hình ảnh hạng phòng "'.$roomType->name.'" thành công!');
     }
 
     /**
@@ -353,7 +372,7 @@ class RoomTypeController extends Controller
             return back()->with('error', 'Vui lòng nhập số phòng!');
         }
 
-        $floor = $request->input('floor') ?: ('Tầng ' . max(1, min(9, $roomType->id)));
+        $floor = $request->input('floor') ?: ('Tầng '.max(1, min(9, $roomType->id)));
         $status = $request->input('status', 'Clean');
 
         $splitNumbers = preg_split('/[,;\s]+/', $rawNumber, -1, PREG_SPLIT_NO_EMPTY);
@@ -361,7 +380,7 @@ class RoomTypeController extends Controller
 
         foreach ($splitNumbers as $num) {
             $trimmed = trim($num);
-            if (!empty($trimmed)) {
+            if (! empty($trimmed)) {
                 Room::firstOrCreate(
                     ['room_number' => $trimmed],
                     [
@@ -387,6 +406,7 @@ class RoomTypeController extends Controller
 
         if (in_array($status, ['Clean', 'Dirty', 'Occupied', 'OOO'])) {
             $room->update(['status' => $status]);
+
             return back()->with('success', "Đã cập nhật trạng thái phòng {$room->room_number} thành {$status}!");
         }
 
@@ -423,6 +443,7 @@ class RoomTypeController extends Controller
                     @unlink($fullPath);
                 }
                 $media->forceDelete();
+
                 return back()->with('success', 'Đã gỡ bỏ hình ảnh phòng khỏi hệ thống thành công!');
             }
         }
