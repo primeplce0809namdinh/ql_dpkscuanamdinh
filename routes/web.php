@@ -117,6 +117,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/reservations/bulk-delete', [AdminReservationController::class, 'bulkDelete'])->name('reservations.bulk-delete');
     Route::get('/reservations/{id}', [AdminReservationController::class, 'show'])->name('reservations.show')->whereNumber('id');
     Route::post('/reservations/{id}/confirm', [AdminReservationController::class, 'confirm'])->name('reservations.confirm')->whereNumber('id');
+    Route::post('/reservations/{id}/confirm-payment', [AdminReservationController::class, 'confirmPayment'])->name('reservations.confirm-payment')->whereNumber('id');
     Route::post('/reservations/{id}/cancel', [AdminReservationController::class, 'cancel'])->name('reservations.cancel')->whereNumber('id');
     Route::post('/reservations/{id}/check-in', [AdminReservationController::class, 'checkIn'])->name('reservations.check-in')->whereNumber('id');
     Route::post('/reservations/{id}/check-out', [AdminReservationController::class, 'checkOut'])->name('reservations.check-out')->whereNumber('id');

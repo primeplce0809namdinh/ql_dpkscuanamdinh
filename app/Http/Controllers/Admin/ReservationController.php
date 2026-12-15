@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Models\ServiceUsage;
+use App\Services\VietQrPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class ReservationController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Reservation::with(['guest', 'reservationRooms.room.roomType']);
+        $query = Reservation::with(['guest', 'reservationRooms.room.roomType', 'invoices.payments']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -31,10 +32,10 @@ class ReservationController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('id', $search)
-                  ->orWhereHas('guest', function ($g) use ($search) {
-                      $g->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                  });
+                    ->orWhereHas('guest', function ($g) use ($search) {
+                        $g->where('name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -49,6 +50,7 @@ class ReservationController extends Controller
     public function show(int $id): View
     {
         $reservation = Reservation::with(['guest', 'reservationRooms.room.roomType', 'invoices.payments'])->findOrFail($id);
+
         return view('admin.reservations.show', compact('reservation'));
     }
 
@@ -60,7 +62,54 @@ class ReservationController extends Controller
         $reservation = Reservation::findOrFail($id);
         $reservation->update(['status' => 'Confirmed']);
 
-        return back()->with('success', 'Đã xác nhận đơn đặt phòng #' . $reservation->id . ' thành công!');
+        return back()->with('success', 'Đã xác nhận đơn đặt phòng #'.$reservation->id.' thành công!');
+    }
+
+    /**
+     * Reconcile and record a real payment manually for a reservation.
+     */
+    public function confirmPayment(Request $request, int $id, VietQrPaymentService $paymentService): RedirectResponse
+    {
+        $reservation = Reservation::with(['invoices.payments'])->findOrFail($id);
+
+        if ($reservation->status === 'Canceled') {
+            return back()->with('error', 'Không thể ghi nhận thanh toán cho đơn #'.$reservation->id.' đã hủy.');
+        }
+
+        $invoice = $reservation->invoices->first();
+        $grossTotal = (float) ($invoice?->gross_total ?? 0);
+        $alreadyPaid = (float) ($invoice?->payments?->sum('amount') ?? 0);
+        $remaining = max(0.0, $grossTotal - $alreadyPaid);
+
+        if ($grossTotal > 0 && $remaining <= 0) {
+            return back()->with('info', 'Đơn đặt phòng #'.$reservation->id.' đã được thanh toán đủ trước đó.');
+        }
+
+        $requestedAmount = $request->filled('amount') ? (float) $request->input('amount') : 0.0;
+        $amountToRecord = $requestedAmount > 0
+            ? ($remaining > 0 ? min($requestedAmount, $remaining) : $requestedAmount)
+            : ($remaining > 0 ? $remaining : (float) ($reservation->reservationRooms()->sum('price') ?: $reservation->deposit));
+
+        if ($amountToRecord <= 0) {
+            return back()->with('error', 'Số tiền xác nhận thanh toán phải lớn hơn 0đ.');
+        }
+
+        $referenceCode = 'ADMIN_'.$reservation->id.'_'.now()->format('YmdHis').'_'.strtoupper(substr(uniqid(), -4));
+        $result = $paymentService->recordIncomingTransfer(
+            $reservation->id,
+            $amountToRecord,
+            $referenceCode,
+            'Admin đối soát chuyển khoản'
+        );
+
+        if (! $result['recorded']) {
+            return back()->with('error', 'Không thể ghi nhận thanh toán cho đơn #'.$reservation->id.'.');
+        }
+
+        return back()->with(
+            'success',
+            'Đã xác nhận nhận '.number_format($amountToRecord, 0, ',', '.').'đ cho đơn #'.$reservation->id.' (Mã GD: '.$referenceCode.')!'
+        );
     }
 
     /**
@@ -74,7 +123,7 @@ class ReservationController extends Controller
             'cancellation_reason' => $request->input('reason', 'Quản trị viên hủy đơn'),
         ]);
 
-        return back()->with('success', 'Đã hủy đơn đặt phòng #' . $reservation->id . '!');
+        return back()->with('success', 'Đã hủy đơn đặt phòng #'.$reservation->id.'!');
     }
 
     /**
@@ -90,7 +139,7 @@ class ReservationController extends Controller
             $rr->room?->update(['status' => 'Occupied']);
         }
 
-        return back()->with('success', 'Đã chuyển đơn #' . $reservation->id . ' sang trạng thái Nhận phòng (Checked-in)!');
+        return back()->with('success', 'Đã chuyển đơn #'.$reservation->id.' sang trạng thái Nhận phòng (Checked-in)!');
     }
 
     /**
@@ -106,7 +155,7 @@ class ReservationController extends Controller
             $rr->room?->update(['status' => 'Dirty']);
         }
 
-        return back()->with('success', 'Đã hoàn tất Trả phòng (Checked-out) cho đơn #' . $reservation->id . '!');
+        return back()->with('success', 'Đã hoàn tất Trả phòng (Checked-out) cho đơn #'.$reservation->id.'!');
     }
 
     /**
@@ -148,10 +197,10 @@ class ReservationController extends Controller
         // Nếu người dùng xóa từ trang chi tiết của đơn, quay về trang danh sách
         $referer = (string) $request->headers->get('referer');
         if (str_contains($referer, "/admin/reservations/{$id}")) {
-            return redirect()->route('admin.reservations.index')->with('success', 'Đã xóa hoàn toàn đơn đặt phòng #' . $id . ' khỏi hệ thống!');
+            return redirect()->route('admin.reservations.index')->with('success', 'Đã xóa hoàn toàn đơn đặt phòng #'.$id.' khỏi hệ thống!');
         }
 
-        return back()->with('success', 'Đã xóa hoàn toàn đơn đặt phòng #' . $id . ' khỏi hệ thống!');
+        return back()->with('success', 'Đã xóa hoàn toàn đơn đặt phòng #'.$id.' khỏi hệ thống!');
     }
 
     /**
@@ -160,7 +209,7 @@ class ReservationController extends Controller
     public function bulkDelete(Request $request): RedirectResponse
     {
         $ids = $request->input('ids', []);
-        if (empty($ids) || !is_array($ids)) {
+        if (empty($ids) || ! is_array($ids)) {
             return back()->with('error', 'Vui lòng chọn ít nhất một đơn đặt phòng để xóa!');
         }
 

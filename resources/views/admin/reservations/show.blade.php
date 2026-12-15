@@ -68,6 +68,22 @@
                         </form>
                     @endif
 
+                    @php
+                        $detailInvoice = $reservation->invoices->first();
+                        $detailGross = (float) ($detailInvoice?->gross_total ?? 0);
+                        $detailPaid = (float) ($detailInvoice?->payments?->sum('amount') ?? 0);
+                        $detailRemaining = max(0, $detailGross - $detailPaid);
+                    @endphp
+                    @if(!in_array($reservation->status, ['Canceled', 'No-show'], true) && $detailInvoice?->status !== 'Paid' && $detailRemaining > 0)
+                        <form method="POST" action="{{ route('admin.reservations.confirm-payment', $reservation->id) }}" class="flex items-center gap-1.5" onsubmit="return confirm('Xác nhận đã nhận tiền cho đơn #{{ $reservation->id }}?');">
+                            @csrf
+                            <input type="number" name="amount" min="1000" max="{{ (int) round($detailRemaining) }}" step="1000" value="{{ (int) round($detailRemaining) }}" class="w-32 px-2.5 py-2 text-sm border border-amber-300 rounded-lg focus:ring-amber-500 focus:border-amber-500" title="Số tiền thực nhận (đ)">
+                            <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition whitespace-nowrap">
+                                💳 Xác nhận đã nhận tiền
+                            </button>
+                        </form>
+                    @endif
+
                     @if($reservation->status === 'Confirmed')
                         <form method="POST" action="{{ route('admin.reservations.check-in', $reservation->id) }}">
                             @csrf

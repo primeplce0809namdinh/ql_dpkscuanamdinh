@@ -176,6 +176,21 @@
                                             </form>
                                         @endif
 
+                                        @php
+                                            $resInvoice = $res->invoices->first();
+                                            $resGross = (float) ($resInvoice?->gross_total ?? 0);
+                                            $resPaid = (float) ($resInvoice?->payments?->sum('amount') ?? 0);
+                                            $resRemaining = max(0, $resGross - $resPaid);
+                                        @endphp
+                                        @if(!in_array($res->status, ['Canceled', 'No-show'], true) && $resInvoice?->status !== 'Paid' && $resRemaining > 0)
+                                            <form method="POST" action="{{ route('admin.reservations.confirm-payment', $res->id) }}" class="inline" onsubmit="return confirm('Xác nhận đã nhận đủ {{ number_format($resRemaining, 0, ',', '.') }}đ cho đơn #{{ $res->id }}?');">
+                                                @csrf
+                                                <button type="submit" class="inline-flex items-center px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs font-semibold transition" title="Xác nhận đã nhận tiền chuyển khoản">
+                                                    💳 Đã nhận tiền
+                                                </button>
+                                            </form>
+                                        @endif
+
                                         @if($res->status === 'Confirmed')
                                             <form method="POST" action="{{ route('admin.reservations.check-in', $res->id) }}" class="inline">
                                                 @csrf

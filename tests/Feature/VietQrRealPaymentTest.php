@@ -202,4 +202,55 @@ class VietQrRealPaymentTest extends TestCase
             'sepay_api_enabled' => true,
         ]);
     }
+
+    public function test_admin_can_manually_reconcile_real_payment_and_non_admin_is_forbidden(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $guest = Guest::create(['name' => $customer->name, 'email' => $customer->email, 'phone' => '0909333444']);
+
+        $reservation = Reservation::create([
+            'user_id' => $customer->id,
+            'guest_id' => $guest->id,
+            'source' => 'Website',
+            'status' => 'Pending',
+            'check_in_expected' => now()->addDays(2),
+            'check_out_expected' => now()->addDays(3),
+            'deposit' => 0,
+        ]);
+
+        Invoice::create([
+            'reservation_id' => $reservation->id,
+            'room_charge' => 1500000,
+            'net_total' => 1500000,
+            'gross_total' => 1500000,
+            'status' => 'Unpaid',
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('admin.reservations.confirm-payment', $reservation->id), ['amount' => 300000])
+            ->assertStatus(403);
+
+        $this->actingAs($admin)
+            ->post(route('admin.reservations.confirm-payment', $reservation->id), ['amount' => 300000])
+            ->assertRedirect();
+
+        $reservation->refresh()->load('invoices.payments');
+        $invoice = $reservation->invoices->first();
+        $this->assertSame('Confirmed', $reservation->status);
+        $this->assertEquals(300000.0, (float) $reservation->deposit);
+        $this->assertSame('Partial', $invoice->status);
+        $this->assertSame(1, $invoice->payments->count());
+
+        $this->actingAs($admin)
+            ->post(route('admin.reservations.confirm-payment', $reservation->id))
+            ->assertRedirect();
+
+        $reservation->refresh()->load('invoices.payments');
+        $invoice = $reservation->invoices->first();
+        $this->assertEquals(1500000.0, (float) $reservation->deposit);
+        $this->assertSame('Paid', $invoice->status);
+        $this->assertSame(2, $invoice->payments->count());
+        $this->assertSame(2, Notification::where('user_id', $customer->id)->count());
+    }
 }
