@@ -75,10 +75,28 @@
                         $detailRemaining = max(0, $detailGross - $detailPaid);
                     @endphp
                     @if(!in_array($reservation->status, ['Canceled', 'No-show'], true) && $detailInvoice?->status !== 'Paid' && $detailRemaining > 0)
-                        <form method="POST" action="{{ route('admin.reservations.confirm-payment', $reservation->id) }}" class="flex items-center gap-1.5" onsubmit="return confirm('Xác nhận đã nhận tiền cho đơn #{{ $reservation->id }}?');">
+                        <form method="POST" action="{{ route('admin.reservations.confirm-payment', $reservation->id) }}" class="inline-flex items-center rounded-lg overflow-hidden border border-amber-400/60 bg-amber-500/10 shadow-sm" onsubmit="const disp = document.getElementById('confirm_payment_display_amount'); return confirm('Xác nhận đã nhận ' + (disp ? disp.value : '') + 'đ cho đơn #{{ $reservation->id }}?');">
                             @csrf
-                            <input type="number" name="amount" min="1000" max="{{ (int) round($detailRemaining) }}" step="1000" value="{{ (int) round($detailRemaining) }}" class="w-32 px-2.5 py-2 text-sm border border-amber-300 rounded-lg focus:ring-amber-500 focus:border-amber-500" title="Số tiền thực nhận (đ)">
-                            <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition whitespace-nowrap">
+                            <input type="hidden" name="amount" id="confirm_payment_raw_amount" value="{{ (int) round($detailRemaining) }}">
+                            <div class="inline-flex items-center px-3 py-2 gap-1 bg-transparent">
+                                <input type="text"
+                                    id="confirm_payment_display_amount"
+                                    inputmode="numeric"
+                                    value="{{ number_format((int) round($detailRemaining), 0, ',', '.') }}"
+                                    data-max="{{ (int) round($detailRemaining) }}"
+                                    oninput="
+                                        const digits = this.value.replace(/[^0-9]/g, '');
+                                        const maxVal = parseInt(this.dataset.max || '0', 10);
+                                        let num = digits ? parseInt(digits, 10) : 0;
+                                        if (maxVal > 0 && num > maxVal) num = maxVal;
+                                        document.getElementById('confirm_payment_raw_amount').value = num;
+                                        this.value = num > 0 ? new Intl.NumberFormat('vi-VN').format(num) : '';
+                                    "
+                                    class="w-28 bg-transparent border-0 p-0 text-right text-sm font-bold text-amber-900 dark:text-amber-200 focus:ring-0 focus:outline-none"
+                                    title="Số tiền thực nhận (VNĐ)">
+                                <span class="text-xs font-bold text-amber-700 dark:text-amber-300 select-none">đ</span>
+                            </div>
+                            <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition whitespace-nowrap">
                                 💳 Xác nhận đã nhận tiền
                             </button>
                         </form>

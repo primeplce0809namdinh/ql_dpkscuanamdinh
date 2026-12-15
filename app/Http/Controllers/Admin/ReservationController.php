@@ -85,7 +85,8 @@ class ReservationController extends Controller
             return back()->with('info', 'Đơn đặt phòng #'.$reservation->id.' đã được thanh toán đủ trước đó.');
         }
 
-        $requestedAmount = $request->filled('amount') ? (float) $request->input('amount') : 0.0;
+        $rawRequested = preg_replace('/[^0-9]/', '', (string) $request->input('amount', ''));
+        $requestedAmount = $rawRequested !== '' ? (float) $rawRequested : 0.0;
         $amountToRecord = $requestedAmount > 0
             ? ($remaining > 0 ? min($requestedAmount, $remaining) : $requestedAmount)
             : ($remaining > 0 ? $remaining : (float) ($reservation->reservationRooms()->sum('price') ?: $reservation->deposit));
