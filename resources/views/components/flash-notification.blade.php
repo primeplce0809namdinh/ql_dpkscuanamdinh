@@ -1,6 +1,23 @@
 @if(session('success') || session('error'))
 <div id="flash-toast-container" style="position: fixed; top: 28px; left: 50%; transform: translateX(-50%); z-index: 999999; width: 92%; max-width: 560px; pointer-events: none;">
     @if(session('success'))
+    @php
+        $successMessage = (string) session('success');
+        $lowerSuccess = mb_strtolower($successMessage);
+        $successTitle = session('success_title');
+        if (! $successTitle) {
+            if (str_contains($lowerSuccess, 'hoàn tiền')) {
+                $successTitle = 'GỬI YÊU CẦU HOÀN TIỀN THÀNH CÔNG!';
+            } elseif (str_contains($lowerSuccess, 'hủy')) {
+                $successTitle = 'HỦY ĐẶT PHÒNG THÀNH CÔNG!';
+            } elseif (str_contains($lowerSuccess, 'đặt phòng thành công') || session()->has('booking_success_data')) {
+                $successTitle = 'ĐẶT PHÒNG THÀNH CÔNG!';
+            } else {
+                $successTitle = 'THAO TÁC THÀNH CÔNG!';
+            }
+        }
+        $successIcon = str_contains($lowerSuccess, 'hoàn tiền') ? '💸' : '🎉';
+    @endphp
     <div id="flash-toast" style="pointer-events: auto; background: #ffffff; border-radius: 18px; box-shadow: 0 25px 70px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.25); overflow: hidden; animation: toastSlideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; font-family: 'Montserrat', sans-serif;">
         <!-- Thanh dải màu nhấn trên cùng -->
         <div style="height: 6px; background: linear-gradient(90deg, #10b981 0%, #059669 40%, #eab308 100%);"></div>
@@ -9,7 +26,7 @@
             <div style="display: flex; align-items: flex-start; gap: 16px;">
                 <!-- Icon ăn mừng động -->
                 <div style="width: 50px; height: 50px; border-radius: 50%; background: #ecfdf5; border: 2.5px solid #a7f3d0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 26px; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);">
-                    🎉
+                    {{ $successIcon }}
                 </div>
 
                 <div style="flex: 1; min-width: 0;">
@@ -17,7 +34,7 @@
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <span style="background: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;">Thành công</span>
                             <h4 style="margin: 0; font-size: 17px; font-weight: 700; color: #065f46;">
-                                ĐẶT PHÒNG THÀNH CÔNG!
+                                {{ $successTitle }}
                             </h4>
                         </div>
                         <button type="button" onclick="closeFlashToast()" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px; border-radius: 6px; transition: 0.2s;" onmouseover="this.style.color='#1e293b'; this.style.backgroundColor='#f1f5f9';" onmouseout="this.style.color='#94a3b8'; this.style.backgroundColor='transparent';" title="Đóng thông báo">

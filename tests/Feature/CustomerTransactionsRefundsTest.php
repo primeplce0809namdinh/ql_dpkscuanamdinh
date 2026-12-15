@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Guest;
 use App\Models\Invoice;
-use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Models\Reservation;
@@ -152,6 +151,11 @@ class CustomerTransactionsRefundsTest extends TestCase
         ]);
 
         $created->assertRedirect(route('my.refunds'));
+
+        $refundsPage = $this->actingAs($customer)->get(route('my.refunds'));
+        $refundsPage->assertOk();
+        $refundsPage->assertSee('GỬI YÊU CẦU HOÀN TIỀN THÀNH CÔNG!');
+        $refundsPage->assertDontSee('ĐẶT PHÒNG THÀNH CÔNG!');
 
         $this->assertDatabaseHas('refund_requests', [
             'user_id' => $customer->id,
