@@ -133,6 +133,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::delete('/users/{id}', [AdminUserController::class, 'destroy'])->name('users.destroy')->whereNumber('id');
     Route::post('/users/{id}/role', [AdminUserController::class, 'updateRole'])->name('users.role')->whereNumber('id');
+    Route::post('/users/promote-by-email', [AdminUserController::class, 'promoteByEmail'])->name('users.promote-by-email');
     Route::post('/users/clean-non-admin', [AdminUserController::class, 'cleanNonAdmin'])->name('users.clean-non-admin');
 
     // 7. Admin Tổng quan Cơ sở dữ liệu (Database Overview)

@@ -112,11 +112,38 @@ class UserController extends Controller
             'role' => 'required|in:admin,customer,user',
         ]);
 
+        if ($user->isAdmin() && $validated['role'] !== User::ROLE_ADMIN && User::where('role', User::ROLE_ADMIN)->count() <= 1) {
+            return back()->with('error', 'Không thể hạ quyền Quản trị viên duy nhất của hệ thống!');
+        }
+
         $user->update(['role' => $validated['role']]);
 
-        $roleLabel = $validated['role'] === 'admin' ? 'Quản trị viên (Admin)' : 'Khách hàng';
+        $roleLabel = $validated['role'] === User::ROLE_ADMIN ? 'Quản trị viên (Admin)' : 'Khách hàng';
 
         return back()->with('success', "Đã cập nhật vai trò của tài khoản [{$user->email}] thành {$roleLabel}!");
+    }
+
+    /**
+     * Promote an existing user/customer account to Admin directly by email.
+     */
+    public function promoteByEmail(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', trim((string) $validated['email']))->first();
+        if (! $user) {
+            return back()->with('error', 'Không tìm thấy tài khoản nào đăng ký bằng email ['.$validated['email'].'].');
+        }
+
+        if ($user->isAdmin()) {
+            return back()->with('info', "Tài khoản [{$user->email}] hiện đã có quyền Quản trị viên (Admin) rồi.");
+        }
+
+        $user->update(['role' => User::ROLE_ADMIN]);
+
+        return back()->with('success', "Đã nâng phân quyền tài khoản [{$user->email}] từ Khách hàng lên Quản trị viên (Admin) thành công!");
     }
 
     /**

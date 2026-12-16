@@ -82,9 +82,9 @@
                 </div>
             </div>
 
-            <!-- Bộ lọc & Tìm kiếm tài khoản -->
+            <!-- Bộ lọc & Nâng phân quyền nhanh -->
             <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-wrap gap-4 items-center justify-between">
-                <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap gap-3 items-center w-full sm:w-auto">
+                <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap gap-3 items-center w-full lg:w-auto">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Tìm theo Gmail, Họ tên, ID..." class="rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500 w-64">
 
                     <select name="role" class="rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">
@@ -94,11 +94,20 @@
                     </select>
 
                     <button type="submit" class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold transition">
-                        Tìm kiếm & Lọc
+                        Tìm kiếm &amp; Lọc
                     </button>
                     @if(request()->hasAny(['search', 'role']))
                         <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-500 hover:text-gray-700 underline">Xóa lọc</a>
                     @endif
+                </form>
+
+                <form method="POST" action="{{ route('admin.users.promote-by-email') }}" class="flex flex-wrap gap-2 items-center w-full lg:w-auto" onsubmit="return confirm('Xác nhận nâng phân quyền tài khoản này từ User lên Quản trị viên (Admin)?');">
+                    @csrf
+                    <input type="email" name="email" required placeholder="Nhập email user cần nâng Admin..." class="rounded-lg border-indigo-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 w-64">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-sm transition">
+                        <span>👑</span>
+                        <span>Nâng lên Admin</span>
+                    </button>
                 </form>
             </div>
 
@@ -153,12 +162,18 @@
                                     <td class="px-6 py-4 text-right space-x-2">
                                         @if($u->id !== auth()->id())
                                             <!-- Đổi quyền -->
-                                            <form method="POST" action="{{ route('admin.users.role', $u->id) }}" class="inline">
+                                            <form method="POST" action="{{ route('admin.users.role', $u->id) }}" class="inline" onsubmit="return confirm('{{ $u->isAdmin() ? "Bạn có chắc chắn muốn hạ quyền tài khoản [{$u->email}] về Khách hàng?" : "Bạn có chắc chắn muốn nâng phân quyền tài khoản [{$u->email}] từ User lên Quản trị viên (Admin)?" }}');">
                                                 @csrf
                                                 <input type="hidden" name="role" value="{{ $u->isAdmin() ? 'customer' : 'admin' }}">
-                                                <button type="submit" class="inline-flex items-center px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded transition" title="{{ $u->isAdmin() ? 'Chuyển về khách hàng' : 'Nâng lên Admin' }}">
-                                                    {{ $u->isAdmin() ? 'Hạ quyền' : 'Nâng Admin' }}
-                                                </button>
+                                                @if($u->isAdmin())
+                                                    <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded transition" title="Chuyển về khách hàng">
+                                                        ↓ Hạ xuống Khách
+                                                    </button>
+                                                @else
+                                                    <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded shadow-sm transition" title="Nâng phân quyền từ User lên Admin">
+                                                        👑 Nâng lên Admin
+                                                    </button>
+                                                @endif
                                             </form>
 
                                             <!-- Nút Xóa tài khoản -->
